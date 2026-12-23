@@ -1,8 +1,10 @@
 # Ticket template
 
+Each ticket is its own file: `docs/delivery/tickets/<ID>-<slug>.md` (slug = the title, lowercase, hyphens; one flat folder). Write the title as the first line; `delivery-state.sh` inserts and maintains a generated status block right under it (tracker → local.md). Never write inside that block. At most about 60 lines per ticket.
+
 ## Feature, chore and spike tickets
 ```markdown
-T-<nnn> · <role> · <module>: <capability>          e.g. "T-010 · backend · Auth API: signup, login, verification and recovery"
+# T-<nnn> · <role> · <module>: <capability>          e.g. "T-010 · backend · Auth API: signup, login, verification and recovery"
 type: feature | chore | spike      role: frontend | backend | mobile | devops | integration | qa | security
 milestone: ms-<n>      size: S | M | L      status: ready      module: <bounded context / feature folder>
 depends_on: [T-…]                 (foundation tickets or an earlier milestone only; never another feature ticket of this milestone)
@@ -36,7 +38,7 @@ Business rules (BR-…), edge cases, data/migration notes, feature flags, securi
 
 ## Bug tickets (created by triage, never by the planner)
 ```markdown
-T-<nnn> · bug · <role> · <symptom in one line>
+# T-<nnn> · bug · <role> · <symptom in one line>
 type: bug      role: <role>      milestone: ms-<n> (where the fix ships)      size: S | M
 severity: P1 | P2 | P3      status: ready
 bug_of: T-<original>        feature: F-<n>        acceptance: [AC-… that is broken]

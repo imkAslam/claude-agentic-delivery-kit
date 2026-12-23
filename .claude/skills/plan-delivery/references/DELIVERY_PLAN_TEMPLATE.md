@@ -16,9 +16,10 @@
 | ms-2 | <journey 2> | | | |
 
 ## ms-1 tickets
+The index: one row per ticket; the ticket itself is its own file in `docs/delivery/tickets/` (TICKET_TEMPLATE.md). Live status: the progress board above.
 | Ticket | Role | Title | Depends on | Size |
 |---|---|---|---|---|
-| T-001 | devops | CI pipeline: install, lint, typecheck, test, build; pre-push hook; staging deploys from develop and release/** | — | S |
+| [T-001](tickets/T-001-ci-pipeline.md) | devops | CI pipeline: install, lint, typecheck, test, build; pre-push hook; staging deploys from develop and release/** | — | S |
 | T-002 | backend | Scaffold API + health endpoint + codegen wiring | — | S |
 | T-003 | frontend | Scaffold web app + generated client + app shell | — | S |
 | T-004 | devops | Staging deploy of the walking skeleton via CI | T-001, T-002, T-003 | M |

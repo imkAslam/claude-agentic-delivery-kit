@@ -27,3 +27,4 @@ gh issue create --title "[T-045] bug: <symptom>" --label "type:bug,severity:P1,r
 gh issue comment 12 --body "Bug T-045 (#<new>) reported against this ticket: <symptom>"
 ```
 Write bodies to a temporary file and pass `--body-file`, rather than putting them inline.
+- Keep every ticket's file in `docs/delivery/tickets/` (local.md: content + generated status block, with `tracker_ref` = the issue URL) and its row in the index `PLAN.md › Tickets`. They go into the G2 package.

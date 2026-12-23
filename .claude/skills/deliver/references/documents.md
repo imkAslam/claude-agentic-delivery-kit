@@ -13,7 +13,8 @@ A run writes **few documents, each with one owner and a length limit.** Everythi
 | Contracts (`contracts.paths`) | api-designer | — | g2 |
 | `DESIGN.md` | **Directions** (for G1; the chosen one stays, the others are deleted after G1) · **Brand** · **UX**: flows, screen inventory, states matrix, copy · **Components**: only what differs from the UI library (uiux-agent) | 800 | g1 (Directions), g2 |
 | `tokens.json` (+ themes), `mockups/` (key screens: default + one unhappy state), `brand/` | uiux-agent | — | g2 |
-| `PLAN.md` | **Progress** (generated at the top by `delivery-state.sh` after every change: the run checklist and every ticket's status and checklist; never edited by hand) · **Milestones** · **Tickets** (one short block per ticket: role, scope, AC ids, paths, checklist) · **Quality**: checks and thresholds · **Test cases**: one line per AC, the journeys for end-to-end (qa-agent) · **Features**: status table (docs-writer) | 400 + 12 per ticket | g2 |
+| `PLAN.md` | **Progress** (generated at the top by `delivery-state.sh` after every change: the run checklist and every ticket's status and checklist; never edited by hand) · **Milestones** · **Tickets** (the index: one row per ticket, linking to its file) · **Quality**: checks and thresholds · **Test cases**: one line per AC, the journeys for end-to-end (qa-agent) · **Features**: status table (docs-writer) | 400 + 12 per ticket | g2 |
+| `tickets/<ID>-<slug>.md` | One file per ticket, flat folder: the planner's content (or triage's, for a bug) under a status block that `delivery-state.sh` regenerates after every change (tracker → local.md) | 60 each | g2 (planned tickets) |
 | `milestones/<ms>/REVIEW.md` | **Build** (what was built) · **Tickets** (one row each: commit, verdict, commands and results) · **Checks** · **Run guide** · **Design QA** · **Performance** · **Improvement report** (orchestrator) | 200 | mbr |
 | `milestones/<ms>/screens/` | One screenshot per screen built in the milestone | — | mbr |
 | `ACCEPTANCE.md` | **Summary** · **QA** · **Open issues** · **Quality and security** · **Security audit** · **Performance** | 300 | acceptance |
@@ -25,7 +26,7 @@ A run writes **few documents, each with one owner and a length limit.** Everythi
 | `README.md`, `CHANGELOG.md` | docs-writer | — | — |
 
 ## 2. What is not written any more
-- No separate research, analysis, API-guidelines, integrations, DevOps-plan, brand-brief, UI/UX, design-system, delivery-plan, tickets, quality-plan or test-cases files, and no per-ticket files: each is a section above.
+- No separate research, analysis, API-guidelines, integrations, DevOps-plan, brand-brief, UI/UX, design-system, delivery-plan, quality-plan or test-cases files: each is a section above. Tickets are the one exception: one file each in `tickets/` (above).
 - No `MESSAGES.md`: agent messages live in the run state (`delivery-state.sh msg …`).
 - No change-request draft files: a change request is one row in `GATE-LOG.md` (what changes, why, approved by) plus the edits themselves.
 - No `docs/README.md` index, no `FEATURES.md`, no ADR index: the folder and `PLAN.md › Features` are enough.
