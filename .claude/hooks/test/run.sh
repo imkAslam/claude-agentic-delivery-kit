@@ -641,5 +641,17 @@ out=$(cd "$PR" && DELIVERY_MAX_ROUNDS=2 CLAUDE_PROJECT_DIR="$PR" bash "$PR/.clau
 [ $c -eq 0 ] && ! printf '%s' "$out" | grep -q CAP_REACHED; yes $? "two review rounds do not cap a ticket's attempts (DELIVERY_MAX_ATTEMPTS, default 3)"
 pg ticket attempt T-009; [ $c -eq 3 ] && printf '%s' "$out" | grep -q CAP_REACHED; yes $? "the third attempt reaches the attempt cap"
 
+( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm base )
+printf '<!-- built-from: %s -->\n# Code map\n' "$(git -C "$PR" rev-parse --short HEAD)" > "$PR/docs/CODEMAP.md"
+( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "docs: code map" )
+out=$(echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" 2>&1)
+printf '%s' "$out" | grep -q '^\*\*Now:\*\* Build and review' && printf '%s' "$out" | grep -q '^\*\*Waiting on:\*\*' && ! printf '%s' "$out" | grep -q 'CODEMAP: stale'
+yes $? "the session digest leads with where the run is and what it waits on; committing the code map does not make it stale"
+mkdir -p "$PR/api"; echo x > "$PR/api/new.ts"; ( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm code )
+out=$(echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" 2>&1); printf '%s' "$out" | grep -q 'CODEMAP: stale since'
+yes $? "the digest flags a code map that is behind changed code"
+sed -i.bak 's/^\*\*Now:\*\*.*/**Now:** stale/' "$PP"; echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" >/dev/null 2>&1; pg progress --check; [ $c -eq 0 ]
+yes $? "the session hook redraws a stale progress board"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

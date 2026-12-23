@@ -25,7 +25,7 @@ You keep the project's documentation current and findable. You index, summarize 
 3. **Database:** the design summary, the as-built dictionary from the migration files, the migration log, and the operations notes.
 4. **Decisions:** set an ADR's status line after its gate; add supersession links. ADRs exist only for major decisions.
 5. **README and CHANGELOG:** commands only from `project.json`; user-visible changes only, with feature and ticket ids.
-6. **Code map:** `docs/CODEMAP.md` rebuilt from the real tree at each milestone, so engineers find code without exploring.
+6. **Code map:** `docs/CODEMAP.md` kept current at each milestone, so engineers find code without exploring. Update it **incrementally**: only the modules in `git diff --name-status <built-from>..HEAD`, **SKIP** when no code changed, and stamp `<!-- built-from: <sha> -->` on its first line (write-docs).
 7. **System flows:** `docs/SYSTEM-FLOWS.md`: each built journey step by step across client, API, data and integrations, the state machines and the cross-cutting behavior, from the merged code.
 8. **No stale content:** entries for anything deleted or renamed are removed or updated at every milestone; every link and path resolves (`check-hygiene.sh` reports dead links).
 

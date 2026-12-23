@@ -34,6 +34,12 @@ The profile never changes the gates, the hooks or the testing rule. More agents 
    - **`fresh`**: start a new agent of the same type with the **handover**: the original brief (same `BRANCH:`), its last return block, the open findings, and `git diff --stat <base>...<branch>`. First run `delivery-state.sh branch handover <id>`: it frees the branch from the old agent's worktree, and refuses if that worktree has uncommitted work (then continue the old agent instead). Then `agent set <key> <new-id>`. The code is committed on the branch, so nothing is lost; the new agent reads only what the findings touch.
    - A single question or a short message (one or two calls) always continues the agent, whatever its size.
    - If the id can't be reached (an earlier session), use the same handover ([memory.md](memory.md) §6).
+   - Write the handover as one block of load-bearing lines, never a retelling of the history:
+     ```
+     HANDOVER: Goal <the ticket outcome> · State <what is committed on the branch, from the diff stat>
+     Files in play: <paths> · Tried and failed: <what, and why, one line each>
+     Next: <the open findings, numbered> · Constraints: <contracts, owned paths, anything the reviewer insisted on>
+     ```
 6. **Re-review only what changed.** A correction round's reviewer gets the diff since its last verdict and the open findings, not the whole package again.
 7. **Batch small work:** one agent call for related small tickets of the same role in the same files (max 3), instead of one call each.
 8. **Skip conditional steps** whose condition doesn't hold, and record why (`delivery-state.sh note`).

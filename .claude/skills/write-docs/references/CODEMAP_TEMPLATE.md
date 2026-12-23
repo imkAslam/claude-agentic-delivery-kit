@@ -3,6 +3,7 @@
 The map agents read **before** opening code, so they go straight to the right files instead of exploring. Built from the real tree (`git ls-files`, the entry points in `project.json`, the folder structure in PRD §11) at every `milestone` run. Keep it to about 150 lines: point, don't describe.
 
 ```markdown
+<!-- built-from: <short sha of HEAD when the map was last updated> -->
 # Code map
 > Updated: <ISO> after <ms-n> · Maintained by docs-writer · Planned structure: PRD §11
 
