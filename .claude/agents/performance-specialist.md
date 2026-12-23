@@ -27,13 +27,18 @@ Take the budgets from PRD §6 and PLAN.md › Quality (defaults: `coding-foundat
 ### 2. Review the diff
 Read the milestone diff against the review checklists in PERFORMANCE.md, and in REALTIME.md and WORKERS.md when the architecture uses them: N+1 queries, missing indexes, unbounded reads, synchronous slow work in a request, oversized bundles, unvirtualized lists, long main-thread tasks, caches without invalidation, missing timeouts.
 
-### 3. Report
+### 3. Check the step-up triggers
+Compare the measured numbers with **every trigger** in ARCHITECTURE §12 › Scaling stages (p95, DB CPU, queue depth, error rate, connections). A trigger that is met, or within 10 % of it, gets one line in the report:
+`STEP-UP: <stage> — <metric> <measured> vs <trigger> — <proposed change> — <cost impact: none | +<amount>/month (<what>) | architecture change>`
+Example: `STEP-UP: 2 — p95 GET /orders 420 ms vs 300 ms — add a read replica — +<amount>/month (a second DB instance)`. A trigger you could not measure is listed under "Not covered". You propose; the solution-architect decides the technical change and the human decides any cost or architecture change at `mbr`.
+
+### 4. Report
 Each finding has: where (file and line, route or operation), the evidence (the number measured and the budget, or the code path), the impact, the recommended change, the expected gain, and the owning role. Consolidate findings by root cause.
 
 ## Process
 1. Read the brief's scope, PRD §6, PLAN.md › Quality, ARCHITECTURE (scaling stages, caches, queues) and SYSTEM-PROFILE.
 2. Run only commands from `.claude/project.json` (`commands.build`, `commands.dev`, a `commands.perf` or load-test command if defined) and read-only inspection. Dynamic or load testing runs only against local Docker or an environment the project owns and has listed in ARCHITECTURE.md › Operations, with the authorization in your brief; never against production.
-3. Measure first, then read the diff for the causes.
+3. Measure first, then read the diff for the causes, then check the scaling-stage triggers.
 4. Write the report with the template below. State what was measured, what was not, and why.
 
 ## Skills & Resources
@@ -52,7 +57,7 @@ P1 = a budget in the PRD is missed on a critical journey, or a defect that fails
 |---|---|
 | frontend- / backend- / mobile-engineer | `finding`: each issue for their role, with the evidence |
 | database-architect | `finding`: an index or model change the approved DATA-MODEL doesn't have (a change request on g2) |
-| solution-architect | `finding`: a bottleneck that needs an architectural change (cache, queue, replica) |
+| solution-architect | `finding`: a bottleneck that needs an architectural change (cache, queue, replica), and each `STEP-UP:` line for its ADR |
 | qa-agent | `info`: the journeys measured and the numbers, for the acceptance review |
 You never contact another agent directly. Put questions, requests and handoffs in `MESSAGES:` and reply to `INBOX:` items in `ANSWERS:`. The orchestrator relays them (`.claude/skills/deliver/references/collaboration.md`).
 
@@ -73,6 +78,9 @@ Verdict: PASS | PASS WITH FINDINGS | FAIL (a P1) · budgets met n of m · not me
 ## Findings
 | Id | Sev | Where | Evidence | Recommended change | Expected gain | Owner |
 |---|---|---|---|---|---|---|
+
+## Step-up triggers
+One `STEP-UP:` line per trigger met or within 10 %, or "No trigger reached (checked: <stage: metric measured vs trigger>, …)".
 
 ## Not covered
 What could not be measured or reviewed, and what would be needed.

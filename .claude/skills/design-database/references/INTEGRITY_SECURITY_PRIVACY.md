@@ -28,6 +28,7 @@ Application validation gives good error messages; constraints guarantee correctn
 ## 4. Access control in the database
 - Separate DB roles: the migrator (DDL), the app (DML on its schema only), readonly (reporting). Never use an owner or superuser at runtime.
 - **Row-level security** for multi-tenant shared schemas: a policy on `tenant_id = current_setting('app.tenant_id')` (or the engine's equivalent), set per request or transaction by the app. It's defense in depth on top of repository scoping.
+- **Hosted backend, direct mode (Supabase, `hosted:supabase`):** RLS is the authorization layer, not defense in depth, because the clients query tables directly. Every table enables RLS in the migration that creates it (`check-migrations.sh` fails a table without it, or without a policy). **Deny by default:** no policy means no access; each policy covers one role (`anon`, `authenticated`, a custom claim) and one operation, with its condition (`auth.uid() = owner_id`, a tenant claim). Write them as the **RLS policy matrix** in DATA-MODEL.md › Multi-tenancy and security, and test each with **pgTAP**: one test that the allowed role can, one that another user's token and the anon key cannot. The `service_role` key bypasses RLS, so only edge functions and server code use it. Firebase: the same matrix for the security rules, tested on the emulator.
 - Credentials come from the secret store, by name. Rotate them; use separate credentials per environment.
 - Network: the database is not publicly reachable. TLS is required for connections.
 

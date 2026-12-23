@@ -19,6 +19,7 @@ Tests use the project's **one running database container**. They never start the
    - MySQL/MariaDB: no `TEMPLATE`; create the worker database and load a schema dump made once per run.
    - SQLite (no Docker): one file per worker in `.data/`, copied from a migrated template file.
    - MongoDB: one database per worker. Redis: a database index or key prefix per worker.
+   - Supabase local (hosted backend): the platform's Postgres is the one database server; the orchestrator resets it once per run, agents run pgTAP through the database-test script, and app tests use their own schema in it (LOCAL_SERVICES.md › Standards for the development compose file). Firebase: the emulators, one project id per run.
    - Mail catcher, object storage and queues: the running container, with a per-worker mailbox, bucket, queue or prefix.
 
 ## Where it lives

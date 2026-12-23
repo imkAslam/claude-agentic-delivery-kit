@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Hosting deploy contract for Vercel, Docker on a VPS, Fly.io/Railway/Render, AWS and Expo EAS mobile releases: the IaC/config files, CI deploy job steps, required secret names, health check, rollback procedure and one-time bootstrap checklist for each target. Deploys always run through CI."
+description: "Hosting deploy contract for Vercel, Docker on a VPS, Fly.io/Railway/Render, AWS, Expo EAS mobile releases and hosted backends (Supabase, Firebase): the IaC/config files, CI deploy job steps, required secret names, health check, rollback procedure and one-time bootstrap checklist for each target. Deploys always run through CI."
 when_to_use: "Use when planning hosting, writing deploy config or IaC, preparing BOOTSTRAP.md, a deployment plan or rollback runbook, or adding the deploy steps to a CI pipeline."
 ---
 
@@ -15,6 +15,10 @@ Target: `.claude/project.json → deploy.target` (plus `deploy.mobile_target` fo
 | `fly` / `railway` / `render` | [paas.md](targets/paas.md) |
 | `aws` | [aws.md](targets/aws.md) |
 | `eas` (mobile) | [mobile-eas.md](targets/mobile-eas.md) |
+| `deploy.backend_platform: supabase` | [supabase.md](targets/supabase.md): migrations, edge functions and auth settings, beside the web target |
+| `deploy.backend_platform: firebase` | [paas.md › Firebase](targets/paas.md): rules, indexes and functions, beside the web target |
+
+A hosted backend (`deploy.backend_platform`, design-architecture → FOLDER_STRUCTURES §15) deploys in its own CI step, before the web or mobile release that needs it, with the same six-part contract below.
 
 ## Deploy contract: each target defines all six
 1. **Config / IaC files** checked into the devops role's paths.

@@ -9,10 +9,11 @@ The **solution-architect** writes this file at the `boundaries` step (lane plan)
   "name": "<project-slug>",
   "architecture": {                   // the patterns in design-architecture → FOLDER_STRUCTURES; check-structure.sh reads them
     "repo": "<single-app|monorepo>",
-    "backend": "<three-tier|modular-monolith|microservices|serverless|none>",
+    "backend": "<three-tier|modular-monolith|microservices|serverless|hosted:supabase|hosted:firebase|none>",   // hosted:* = the client talks to the platform directly (FOLDER_STRUCTURES §15)
     "web": "<feature-folders|none>", "mobile": "<feature-folders|none>",
     "addons": [],                     // only with a trigger: "hexagonal:<module>", "events", "cqrs", "bff", "micro-frontends"
-    "strict": true                    // false for an adopted codebase: structure violations warn and go to the BASELINE debt register
+    "strict": true,                   // false for an adopted codebase: structure violations warn and go to the BASELINE debt register
+    "deviation_adr": null             // "ADR-00n" when these choices differ from recommend-architecture.sh; the ADR must exist in docs/adr/
   },
   "stack": {                          // a free choice; one ADR per significant choice in docs/adr/
     "package_manager": "<…>",
@@ -70,6 +71,7 @@ The **solution-architect** writes this file at the `boundaries` step (lane plan)
   "deploy": {
     "target": "vercel|docker-vps|fly|railway|render|aws",
     "mobile_target": "eas|null",
+    "backend_platform": "supabase|firebase|null",   // a hosted backend's own deploy (ship/targets/supabase.md, paas.md › Firebase); null otherwise
     "staging_url": "<url>", "prod_url": "<url>", "health_path": "/health",
     "required_secrets": ["<SECRET_NAME>", "…"],      // names only, never values
     "prod_markers": ["prod", "production"]           // words that mark a production pipeline trigger
@@ -85,4 +87,7 @@ The **solution-architect** writes this file at the `boundaries` step (lane plan)
 - After G2, `contracts.paths` are read-only for every role, and for the solution-architect too unless a change request on `g2` is open.
 - `deploy.required_secrets` are checked by **name** only (`gh secret list` / `glab variable list`).
 - `architecture` names the patterns the PRD §11 tree follows; changing it after G1 is a change request on g1, like any stack change.
+- `architecture` starts from `design-architecture/scripts/recommend-architecture.sh` (the facts in `ARCHITECTURE.md › Research`). Any choice that differs from its output names its ADR in `architecture.deviation_adr`; `check-architecture.sh` fails otherwise.
+- `architecture.backend: hosted:<platform>` means direct mode: the clients call the platform, protected by row-level security or security rules (FOLDER_STRUCTURES §15). Our own API on the platform's database or auth is a normal backend value plus `deploy.backend_platform`; a managed database alone (Neon, PlanetScale, RDS) changes neither field.
+- `deploy.backend_platform` is set whenever migrations, functions or rules deploy to Supabase or Firebase. They deploy through CI only (`guard-prod.sh`).
 - Whenever this file changes, the solution-architect also refreshes `.claude/PROJECT.md` (the short summary that `CLAUDE.md` imports).

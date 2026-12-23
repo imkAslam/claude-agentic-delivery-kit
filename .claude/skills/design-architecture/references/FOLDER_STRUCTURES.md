@@ -4,10 +4,24 @@ The architect picks three things, records them in `project.json → architecture
 
 | Choice | Options (pattern) | Default |
 |---|---|---|
-| 1 · Repo shape (`architecture.repo`) | `single-app` (§5) · `monorepo` (§4) | `monorepo` when there are 2+ deployables (web + API, or + mobile); `single-app` for one web client |
-| 2 · Backend style (`architecture.backend`) | `three-tier` (§1) · `modular-monolith` (§2) · `microservices` (§10) · `serverless` (§11) · `none` | `modular-monolith`; `three-tier` only for ~5 entities of plain CRUD |
+| 1 · Repo shape (`architecture.repo`) | `single-app` (§5) · `monorepo` (§4) | `monorepo` for 2+ clients, a mobile client or another language; `single-app` for one web client (How the choices are made) |
+| 2 · Backend style (`architecture.backend`) | `three-tier` (§1) · `modular-monolith` (§2) · `microservices` (§10) · `serverless` (§11) · `hosted:supabase` · `hosted:firebase` (§15, direct) · `none` | `modular-monolith`; `three-tier` only for ~5 entities of plain CRUD |
 | 3 · Add-ons (`architecture.addons`), each only with a trigger | `hexagonal` per module (§3) · `events` (§8) · `cqrs` (§9) · `bff` (§7) · `micro-frontends` (§14) | none |
 | Clients | web (§6) · mobile (§12) · another language (§13) | |
+
+## How the choices are made
+The architect fills the `architecture-facts` block in `ARCHITECTURE.md › Research` (ARCH_RESEARCH_TEMPLATE §1a), then runs `bash .claude/skills/design-architecture/scripts/recommend-architecture.sh --from docs/delivery/ARCHITECTURE.md`. It prints the recommended `repo`, `backend`, `web`, `mobile` and `addons`, each with a reason, from these thresholds:
+| Choice | Rule (backend: checked in this order, the first match wins) |
+|---|---|
+| repo | 2+ clients, a mobile client, another language or microservices → `monorepo` (§4); otherwise (one web client, its server code in the same app) → `single-app` (§5) |
+| backend | 1. a hosted backend is wanted, 1–2 clients, rules low or medium, ≤ 3 integrations, no heavy async work (async work with more than 3 integrations), ≤ 5 devs → `hosted:<platform>` (§15, direct) |
+| | 2. ≤ 5 entities, low rules, ≤ 1 integration → `three-tier` (§1) |
+| | 3. 3+ teams that need independent deploys → `microservices` (§10, ADR) |
+| | 4. spiky or low traffic, no long jobs, no websockets → `serverless` (§11) |
+| | 5. otherwise → `modular-monolith` (§2) |
+| addons | `hexagonal:<module>` (§3) for each rule-heavy module or one with 2+ providers · `events` (§8) when there is async work · `cqrs` (§9) for reports across modules or reads ≥ 10 × writes · `bff` (§7) when 2+ clients need different data · `micro-frontends` (§14) for 3+ web teams (`team.web_teams`) |
+
+A hosted backend that misses rule 1 is used **as infrastructure** under the backend that rules 2–5 pick (§15). The script never edits `project.json`. A different choice needs an ADR named in `architecture.deviation_adr`; `check-architecture.sh` fails the mismatch without one, and the G1 summary shows "Recommended by the facts: X · chosen: Y (ADR-n)". Re-run it whenever the facts change, including measured ones at a milestone review (LAYERED_BLUEPRINT › Scaling stages).
 
 Names follow official docs and the most-used references, not the kit's habits: Spring stereotypes and NestJS modules (controllers, services, repositories), Turborepo (`apps/`, `packages/`), bulletproof-react (`src/features`), shadcn/ui (`components/ui`, `lib/utils.ts`, `hooks/`), Expo Router (`src/app`), fastapi-best-practices (domain folders), Cockburn (driving and driven adapters), modular-monolith-with-ddd and the Clean Architecture templates (`application`, `domain`, `infrastructure`, `shared`), go.dev (`cmd/`, `internal/`).
 
@@ -339,6 +353,51 @@ apps/
 packages/ui/  packages/contracts/  # versioned, shared
 ```
 Rules: remotes never import each other; each deploys alone; one team owns the shell.
+
+## 15. Hosted backend (Supabase, Firebase)
+The platform provides the database, auth, storage and functions. Two modes; `recommend-architecture.sh` picks one from the facts (How the choices are made):
+| Mode | Use when | `architecture.backend` | Our own API |
+|---|---|---|---|
+| **Direct** | 1–2 clients, rules low or medium, ≤ 3 integrations, no heavy async work, ≤ 5 devs | `hosted:supabase` · `hosted:firebase` | none: clients call the platform, protected by row-level security (RLS) or security rules; edge functions hold server-only logic |
+| **As infrastructure** | anything bigger: rich rules, many integrations, background work, a larger team | what rules 2–5 pick (usually `modular-monolith`) | pattern §2 unchanged, using the platform's database, auth and storage |
+
+Both modes set `deploy.backend_platform` (ship/targets/supabase.md; Firebase: paas.md). A managed database alone (Neon, PlanetScale, RDS) is a hosting choice: the pattern does not change.
+
+**Direct mode, Supabase:**
+```text
+<repo>/
+├── apps/web/  apps/mobile/       # §6 / §12; only each feature's api/ folder calls the platform client
+├── supabase/                     # → backend (the database-architect designs the schema and RLS)
+│   ├── config.toml               # local stack settings (supabase start, through infra:up)
+│   ├── migrations/               # SQL, timestamped; every create table is followed by enable row level security + its policies
+│   ├── functions/<name>/         # edge functions: server-only logic, webhooks, service-role work
+│   │   └── index.ts
+│   ├── tests/                    # pgTAP: one test per policy, allowed and denied
+│   └── seed.sql                  # local and test data only
+└── packages/contracts/           # → api-designer
+    ├── db.types.ts               # supabase gen types typescript: the contract for direct table access
+    └── functions/<name>.openapi.yaml   # one per edge function
+```
+In a single app (§5) the generated types live in `src/contracts/db.types.ts`. The platform client is created once in `lib/api/` (web) or `src/lib/api/` (mobile) with the anon key; features call it only from their `api/` folder.
+
+**Direct mode, Firebase:**
+```text
+<repo>/
+├── firebase.json  .firebaserc    # → devops (project ids per environment, by name)
+├── firestore.rules  storage.rules  firestore.indexes.json   # → backend; deployed with the code
+├── functions/src/<name>.ts       # → backend: server-only logic, triggers, admin SDK work
+└── tests/rules/                  # → backend: rules tests on the emulator, allowed and denied
+```
+
+**As infrastructure:** §2 unchanged. The platform SDK lives once in `src/shared/` (db, auth, storage) or `src/integrations/<platform>/` behind ports; modules never import it. Migrations stay with the backend (`supabase/migrations/` or the ORM's), and every table still enables RLS with no public policy, so the anon key reads nothing.
+
+Rules:
+1. **RLS or security rules on every table or collection, denied by default.** A table without policies is closed; each policy is written for one role and one operation (the RLS policy matrix in DATA-MODEL.md).
+2. **The `service_role` key and the admin SDK stay server-side:** only in edge functions, Cloud Functions or our own API. The anon key may ship to clients. `check-structure.sh` fails `SUPABASE_SERVICE_ROLE_KEY` or a `firebase-admin` import under the web or mobile paths.
+3. **Business rules that span tables live in database functions or edge functions**, never trusted to the client. The client may only do what one RLS policy allows.
+4. **Migrations, functions and rules deploy through CI only** (`guard-prod.sh` blocks the platform's deploy commands from the workstation). Locally the orchestrator starts the platform's stack once (`app.sh services`; setup-docker → LOCAL_SERVICES.md).
+5. **Contracts are frozen at G2:** the generated DB types, the RLS policy matrix and an OpenAPI file per edge function (API_CONTRACTS.md › Hosted backend). Regenerate the types after every migration; CI fails when they differ.
+Owners: backend owns `supabase/**` (or the Firebase rules, functions and rules tests); the database-architect designs the schema and the RLS matrix; the api-designer owns the generated types and the edge-function OpenAPI files under `contracts.paths`; devops owns the platform config per environment. Layers: edge functions = L2 + L3, RLS policies and database functions = L5 + L6, the platform client = L0's data access.
 
 ## Infrastructure folder
 ```text

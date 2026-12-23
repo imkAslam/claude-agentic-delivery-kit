@@ -26,6 +26,7 @@ Review the threat model, ARCHITECTURE (layers, trust boundaries, X1 identity and
 
 ### 3. Data-flow tracing
 Follow the data from every entry point (UI and API) through the middleware, services and privileged SDKs or service accounts to storage and back out. Look for **security bypasses**: privileged code paths that skip the normal authorization, tenant scoping or database security rules (RLS).
+**Hosted backend** (`architecture.backend: hosted:*` or `deploy.backend_platform` set): run the **RLS bypass test** on staging. For every table, view, storage bucket and exposed database function (Firebase: every collection and storage path), try select, insert, update and delete twice: with only the anon key, and with a second test user's token against the first user's rows. Anything the RLS policy matrix (DATA-MODEL.md) does not allow must fail; a success is at least High. Also confirm that no client bundle contains the `service_role` key or admin SDK credentials (search the built web and mobile bundles), and that each edge function re-checks the caller before using the service role (C-AUTHZ-5, C-AUTHZ-7).
 
 ### 4. Adversarial feature analysis
 For every feature, ask how it could be defaced, hijacked, abused or used to exfiltrate data. Look hard for **IDOR on shared or global resources**, ways to modify shared global state, business-logic flaws (race conditions, negative quantities, workflow skipping), and abuse cases (enumeration, spam, scraping).

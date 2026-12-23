@@ -15,6 +15,10 @@
 #   hexagonal   per "hexagonal:<module>" add-on: (warning) adapters are named driving/ and driven/, not in/ and out/ (§3)
 #   lint        (warning) commands.lint, the roles' lint commands or a package.json lint script run a boundary lint
 #               (BOUNDARIES.md) and a copy-paste check (jscpd) (rule 12)
+#   hosted      backend hosted:supabase or deploy.backend_platform supabase: no SUPABASE_SERVICE_ROLE_KEY or service_role
+#               in client code (the frontend and mobile role paths, apps/web, apps/mobile, src/ outside src/server);
+#               hosted:firebase or backend_platform firebase: no firebase-admin import there; hosted:supabase:
+#               (warning) a supabase/ folder and the generated types (db.types.ts or database.types.ts) exist (§15)
 # Files: git ls-files plus untracked files that are not ignored (find outside git); .claude/, docs/ and
 # node_modules/ are skipped. architecture.strict false (adopted codebases) prints every FAIL as WARN and exits 0.
 # Output: FAIL|WARN|ok <TAB> path <TAB> reason with the fix, then one summary line.
@@ -25,7 +29,7 @@ root=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) root="${2:-}"; [ -n "$root" ] || { echo "check-structure: --root needs a directory" >&2; exit 2; }; shift 2 ;;
-    -h|--help) sed -n 2,20p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,25p "$0"; exit 0 ;;
     *) echo "usage: check-structure.sh [--root <dir>]" >&2; exit 2 ;;
   esac
 done
@@ -57,7 +61,7 @@ add() { out="${out}$1	$2	$3	$4
 "; }   # add <FAIL|WARN> <check> <path> <reason>
 
 case "$a_repo" in single-app|monorepo|none) ;; *) add WARN config "$MAN" "architecture.repo \"$a_repo\" is unknown: use single-app or monorepo" ;; esac
-case "$a_backend" in three-tier|modular-monolith|microservices|serverless|none) ;; *) add WARN config "$MAN" "architecture.backend \"$a_backend\" is unknown: use three-tier, modular-monolith, microservices, serverless or none" ;; esac
+case "$a_backend" in three-tier|modular-monolith|microservices|serverless|hosted:supabase|hosted:firebase|none) ;; *) add WARN config "$MAN" "architecture.backend \"$a_backend\" is unknown: use three-tier, modular-monolith, microservices, serverless, hosted:supabase, hosted:firebase or none" ;; esac
 case "$a_web" in feature-folders|none) ;; *) add WARN config "$MAN" "architecture.web \"$a_web\" is unknown: use feature-folders or none" ;; esac
 case "$a_mobile" in feature-folders|none) ;; *) add WARN config "$MAN" "architecture.mobile \"$a_mobile\" is unknown: use feature-folders or none" ;; esac
 
@@ -210,6 +214,50 @@ grep -qE 'depcruise|dependency-cruiser|eslint|lint-imports|import-linter|archuni
 grep -q 'jscpd' "$tmp/lint" \
   || add WARN lint "$MAN" "commands.lint runs no copy-paste check: add jscpd with .jscpd.json from coding-foundations BOUNDARIES.md to the lint script"
 [ "$out" != "$before" ] || add ok lint . "the lint script runs a boundary lint and jscpd"
+
+# 8. hosted backends (§15): privileged keys and admin SDKs stay out of client code
+a_platform=$(jq -r '.deploy.backend_platform // empty' "$MAN")
+supa=0; fire=0
+{ [ "$a_backend" = hosted:supabase ] || [ "$a_platform" = supabase ]; } && supa=1
+{ [ "$a_backend" = hosted:firebase ] || [ "$a_platform" = firebase ]; } && fire=1
+if [ "$supa" -eq 1 ] || [ "$fire" -eq 1 ]; then
+  before="$out"
+  # client code: the frontend and mobile role paths, apps/web, apps/mobile, and src/ outside src/server
+  re_client='^(apps/web|apps/mobile)/|^src/'
+  jq -r '[.roles.frontend, .roles.mobile] | map(select(. != null and .enabled != false) | .paths[]?) | .[]' "$MAN" 2>/dev/null > "$tmp/cglobs" || true
+  while IFS= read -r g; do
+    [ -n "$g" ] || continue
+    case "$g" in */) g="${g}**" ;; esac
+    case "$g" in *'*'*|*'?'*) r=$(glob_re "$g") ;; *) r="$(glob_re "$g")(/.*)?" ;; esac
+    re_client="${re_client}|^(${r})\$"
+  done < "$tmp/cglobs"
+  grep -E -- "$re_client" "$tmp/files" | grep -vE '^src/server/' > "$tmp/client" || true
+  : > "$tmp/hits"
+  if [ -s "$tmp/client" ]; then
+    if [ "$supa" -eq 1 ]; then
+      tr '\n' '\0' < "$tmp/client" | xargs -0 grep -lE 'SUPABASE_SERVICE_ROLE_KEY|service_role' 2>/dev/null \
+        | sed 's/$/	supabase/' >> "$tmp/hits" || true
+    fi
+    if [ "$fire" -eq 1 ]; then
+      tr '\n' '\0' < "$tmp/client" | xargs -0 grep -lE "['\"]firebase-admin(/[^'\"]*)?['\"]" 2>/dev/null \
+        | sed 's/$/	firebase/' >> "$tmp/hits" || true
+    fi
+  fi
+  while IFS='	' read -r f kind; do
+    [ -n "$f" ] || continue
+    if [ "$kind" = supabase ]; then
+      add FAIL hosted "$f" "the Supabase service_role key bypasses row-level security: it belongs only in supabase/functions/ or the server; client code uses the anon key (FOLDER_STRUCTURES §15)"
+    else
+      add FAIL hosted "$f" "firebase-admin bypasses the security rules: use it only in functions/ or the server; client code uses the Firebase client SDK (FOLDER_STRUCTURES §15)"
+    fi
+  done < "$tmp/hits"
+  if [ "$a_backend" = hosted:supabase ]; then
+    hasdir supabase || add WARN hosted "supabase/" "missing: the migrations (with RLS policies), edge functions, pgTAP tests and seed live in supabase/ (FOLDER_STRUCTURES §15)"
+    grep -qE 'db\.types\.ts$|(^|/)database\.types\.ts$' "$tmp/files" \
+      || add WARN hosted "packages/contracts/db.types.ts" "no generated database types: generate them with supabase gen types typescript (the contract for direct table access)"
+  fi
+  [ "$out" != "$before" ] || add ok hosted . "privileged keys and admin SDKs stay out of client code"
+fi
 
 # Report: three fields per line; not strict = every FAIL becomes a warning
 if [ "$a_strict" = false ]; then

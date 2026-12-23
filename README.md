@@ -57,6 +57,7 @@ Main features:
 - **Hash-tied approvals:** a gate approval is bound to the sha256 of every file in its package. If an approved file changes without a change request, the approval is invalid and the hooks block further progress.
 - **No coding without approval:** code, scaffolding, code commits and build agents are blocked until you approve G2.
 - **Your stack or ours:** you can name a preferred tech stack at any time (in the evidence, at intake, or at G1). The architect scores it honestly and uses it unless it fails a must-have requirement. Otherwise the architect recommends one. Either way, you confirm the stack at G1.
+- **Hosted backends are supported:** Supabase or Firebase, used directly (the app talks to the platform, protected by row-level security or security rules) or as infrastructure behind our own API. The facts decide which; the platform, its monthly cost and its lock-in are your call at G1. A managed database alone (Neon, PlanetScale, RDS) is just a hosting choice.
 - **Engineering standards for every role:** engineering principles, coding standards (naming, size and complexity limits, typed boundaries, error handling, logging, async, performance), database design rules, secure coding, testing and documentation. Reviewers check against them.
 - **Brand and design system:** design research from current design galleries, visual directions, brand guidelines, W3C design tokens (contrast-checked), an original SVG logo and icons, animated illustrations about the product, smooth and optimized motion (Three.js only when it earns its place), component specs, mockups of every state, and design QA per milestone.
 - **Complete documentation:** PRD with every architecture diagram inline (mirrored into the architecture document), ADRs, data model, feature catalog, database document, as-built system flows, code map, README, CHANGELOG.
@@ -359,6 +360,7 @@ Skills follow the Claude Code skill format (`SKILL.md` with frontmatter, referen
 
 Bundled scripts:
 - `check-diagrams.sh`: every required diagram exists in the PRD, the copy in ARCHITECTURE.md is identical (`--mirror`), and each one renders.
+- `recommend-architecture.sh`: reads the `architecture-facts` block in ARCHITECTURE.md › Research (clients, entities, rules, integrations, async work, traffic, team, hosted backend) and prints the recommended repo shape, backend style and add-ons, with one reason each. A different choice needs an ADR (`architecture.deviation_adr`), which `check-architecture.sh` checks.
 - `check-architecture.sh`: PRD §11 holds the full folder tree and its owner table, every layer block in ARCHITECTURE §12 has all nine fields, the §13 tree shows everything `project.json` owns, and no Next.js route groups appear in another framework.
 - `check-structure.sh`: the real code tree follows the patterns the architect chose (`project.json → architecture`: 3-tier, modular monolith, monorepo, full-stack app, feature folders and more, in FOLDER_STRUCTURES.md): every folder has an owner, deployables live in `apps/`, no catch-all packages, a door on every backend module, features in `src/features/`, and the boundary lint and copy-paste check are wired in. The integrator runs it at every integration.
 - `sync-diagrams.sh`: copies every diagram from the PRD into ARCHITECTURE.md §14.
@@ -553,7 +555,7 @@ Secrets are always referred to by environment-variable name. The names go in `.e
 |---|---|---|
 | Tracker (`tracker` skill) | Linear (MCP), GitHub Issues (`gh` CLI), local files (`docs/delivery/tickets/`) | Falls back to local files when no tracker access is available |
 | CI (`ci` skill) | GitHub Actions, GitLab CI | Writes the pipeline, checks the secret names, triggers and reads runs |
-| Hosting (`ship` skill) | Vercel, Docker + VPS, PaaS (Fly, Railway, Render), AWS, mobile (EAS) | **Deploys only from CI**; production needs a valid G3; infrastructure from IaC plus a manual bootstrap checklist |
+| Hosting (`ship` skill) | Vercel, Docker + VPS, PaaS (Fly, Railway, Render), AWS, mobile (EAS); hosted backends (Supabase, Firebase), used directly with row-level security or as infrastructure behind our own API | **Deploys only from CI**; production needs a valid G3; infrastructure from IaC plus a manual bootstrap checklist |
 
 ---
 

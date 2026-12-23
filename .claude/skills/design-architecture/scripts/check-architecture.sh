@@ -2,12 +2,18 @@
 # check-architecture.sh [--root <dir>] [--prd <path>] [--arch <path>] [--manifest <path>]
 # Deterministic checks of the architect's documents (design-architecture Steps 4–8, LAYERED_BLUEPRINT, FOLDER_STRUCTURES):
 #   prd11    PRD §11 holds the full folder tree (a drawn ```text tree) and a folder → owner role table
-#   layers   ARCHITECTURE §12 has every block L0–L7 and X1–X3, each with all nine block fields
+#   layers   ARCHITECTURE §12 has every block L0–L7 and X1–X3, each with all nine block fields; (warning) every row
+#            of the Scaling stages table (a table with a Trigger column after a line naming "Scaling" in §12) has a
+#            measurable trigger with a number, such as "p95 > 400 ms" (an empty or "—" trigger, the launch row, is skipped)
 #   tree     once .claude/project.json exists: every role path and shared file appears in the ARCHITECTURE §13 tree,
 #            and every top-level folder of the tree has an owner
 #   routing  route-group folders such as (auth)/ appear only when the web stack is Next.js (ARCHITECTURE §4)
 #   pattern  once project.json exists: it names its patterns (architecture block), and the trees follow them: features in
 #            src/features (not components/features), no hooks/api, deployables only in apps/, no catch-all packages
+#   recommend the ```json architecture-facts block in ARCHITECTURE.md › Research, run through recommend-architecture.sh,
+#            gives the same repo, backend, web, mobile and addons set as project.json -> architecture (once it has that
+#            block), unless architecture.deviation_adr names an ADR file in docs/adr/ (then a warning); (warning) no
+#            facts block
 # Never changes a file. Exit 0 = clean (warnings allowed) · 1 = findings · 2 = usage error.
 set -uo pipefail
 
@@ -18,7 +24,7 @@ while [ $# -gt 0 ]; do
     --prd) prd="${2:-}"; shift 2 ;;
     --arch) arch="${2:-}"; shift 2 ;;
     --manifest) man="${2:-}"; shift 2 ;;
-    -h|--help) sed -n 2,9p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
     *) echo "usage: check-architecture.sh [--root <dir>] [--prd <path>] [--arch <path>] [--manifest <path>]" >&2; exit 2 ;;
   esac
 done
@@ -64,6 +70,19 @@ else
     done
     [ -z "$miss" ] || add FAIL layers "$arch" "§12 $id is missing: ${miss#, } (LAYERED_BLUEPRINT › Block format)"
   done
+  # Scaling stages: every trigger is a measurement the performance-specialist can compare with the numbers it measures
+  printf '%s\n' "$s12" | awk -F'|' '
+    function trim(x) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", x); return x }
+    !sc && tolower($0) ~ /scaling/ && !/^[[:space:]]*\|/ { sc = 1; next }
+    sc && !col && /^[[:space:]]*\|/ { for (i = 2; i < NF; i++) if (tolower($i) ~ /trigger/) { col = i; break }; next }
+    col && /^[[:space:]]*\|[-:| ]+$/ { next }
+    col && /^[[:space:]]*\|/ { t = trim($col); if (t == "" || t == "—" || t == "-" || t == "–") next
+      if (t !~ /[0-9]/) print trim($2) "\t" t; next }
+    col { col = 0; sc = 0 }' > "${TMPDIR:-/tmp}/arch-scale.$$"
+  while IFS='	' read -r st t; do
+    [ -n "$t" ] && add WARN layers "$arch" "§12 Scaling stages, stage ${st:-?}: the trigger \"$t\" has no number: name a metric and a threshold (p95, DB CPU, queue depth, error rate) so a measurement can raise it (LAYERED_BLUEPRINT › Scaling stages)"
+  done < "${TMPDIR:-/tmp}/arch-scale.$$"
+  rm -f "${TMPDIR:-/tmp}/arch-scale.$$"
 fi
 
 # 3. ARCHITECTURE §13 tree against project.json
@@ -149,6 +168,45 @@ $s11"
   if [ "$repo_shape" = "monorepo" ] && printf '%s
 ' "$trees" | grep -qE '^[├└│ ─]*services/'; then
     add FAIL pattern "$arch" "a root services/ folder in a monorepo: every deployable lives in apps/ (FOLDER_STRUCTURES §4)"
+  fi
+fi
+
+# 6. The chosen patterns match what the facts recommend (recommend-architecture.sh)
+if ! grep -qE '^[[:space:]]*```json[[:space:]]+architecture-facts[[:space:]]*$' "$arch"; then
+  add WARN recommend "$arch" "no architecture-facts block in ARCHITECTURE.md › Research: fill it (ARCH_RESEARCH_TEMPLATE) and run recommend-architecture.sh"
+elif [ -f "$man" ] && [ -n "$(jq -r '.architecture // empty | tostring' "$man" 2>/dev/null)" ]; then
+  rec_sh="$(cd "$(dirname "$0")" && pwd -P)/recommend-architecture.sh"
+  if ! rec=$(bash "$rec_sh" --json --from "$arch" 2>&1); then
+    add FAIL recommend "$arch" "the architecture-facts block is incomplete or invalid: $(printf '%s' "$rec" | tr '\n' ' ' | sed 's/  */ /g')"
+  else
+    diffs=$(jq -rn --argjson r "$rec" --slurpfile m "$man" '
+      ($m[0].architecture // {}) as $a
+      | (["repo", "backend", "web", "mobile"][] as $k
+         | ($a[$k] // "none") as $have | select($r[$k] != $have) | "\($k): facts recommend \($r[$k]), project.json says \($have)"),
+        ((($r.addons // []) | sort) as $want | (($a.addons // []) | map(tostring) | unique) as $have
+         | select($want != $have)
+         | "addons: facts recommend [\($want | join(", "))], project.json says [\($have | join(", "))]")')
+    adr=$(jq -r '.architecture.deviation_adr // empty' "$man" 2>/dev/null)
+    adr_file=""
+    if [ -n "$diffs" ] && [ -n "$adr" ] && [ -d docs/adr ]; then
+      adr_low=$(printf '%s' "$adr" | tr '[:upper:]' '[:lower:]')
+      for f in docs/adr/*.md; do
+        [ -f "$f" ] || continue
+        case "$(basename "$f" | tr '[:upper:]' '[:lower:]')" in "$adr_low"*) adr_file="$f"; break ;; esac
+      done
+    fi
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      if [ -n "$adr_file" ]; then
+        add WARN recommend "$man" "$d (deviation explained in $adr: $adr_file)"
+      elif [ -n "$adr" ]; then
+        add FAIL recommend "$man" "$d; architecture.deviation_adr names $adr, but there is no docs/adr/$adr*.md"
+      else
+        add FAIL recommend "$man" "$d: follow the recommendation, or explain the choice in an ADR and name it in architecture.deviation_adr"
+      fi
+    done <<EOF
+$diffs
+EOF
   fi
 fi
 
