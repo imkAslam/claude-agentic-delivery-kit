@@ -42,14 +42,14 @@ Repository + Unit of Work, service layer/use cases, ports and adapters, strategy
 - **API style:** REST + OpenAPI (default), GraphQL, typed RPC, gRPC, webhooks
 - **Data:** PostgreSQL (default), document, KV/cache, search, wide-column, time-series, vector, object storage
 - **Realtime:** SSE, WebSockets or WebRTC, only when needed
-- **Web UI layer:** the styling and component library with the frontend framework (default for React/Next.js: Tailwind CSS + shadcn/ui; STACK_SELECTION §3a), confirmed with the stack at G1; Next.js apps use route groups and the folder tree in FOLDER_STRUCTURES §A1
+- **Web UI layer:** the styling and component library with the frontend framework (default for React/Next.js: Tailwind CSS + shadcn/ui; STACK_SELECTION §3a), confirmed with the stack at G1; Next.js apps use route groups and the folder tree in FOLDER_STRUCTURES §6a
 - **Scalability:** stateless tier, autoscaling, pooling, replicas, caching, CDN, queues, partitioning, rate limits, resilience patterns
 - **Security architecture:** with the cybersecurity-agent (the identity layer, trust boundaries)
 
 ### 6. Layer-by-layer design and folder structure
 - Blocks L0 Clients · L1 Edge · L2 API/BFF · L3 Application · L4 Domain · L5 Infrastructure · L6 Data · L7 Async, plus cross-cutting X1 Identity & security · X2 Observability · X3 Delivery & config
 - The dependency rule (pointing inward), request flows for the critical journeys, scaling stages
-- The application folder tree for the confirmed framework (FOLDER_STRUCTURES §A1 Next.js, §A2 React + Vite with React Router; never another framework's routing syntax), with one owner per top-level folder and import-boundary rules; PRD §11 carries the full tree and the owner table, never a compressed version, even near the length limit (report `NEEDS:` instead)
+- The application folder tree from the FOLDER_STRUCTURES patterns you chose (repo shape, backend style, add-ons; recorded in `project.json → architecture`) for the confirmed framework (web §6 with §6a Next.js or §6b React + Vite with React Router; mobile §12; never another framework's routing syntax), with the shared homes named so code is reused, not rewritten, with one owner per top-level folder and import-boundary rules; PRD §11 carries the full tree and the owner table, never a compressed version, even near the length limit (report `NEEDS:` instead)
 - Written into **PRD §10–§12** (inside the architect markers) and **ARCHITECTURE §12–§13**
 - **Diagrams and rationale, written in the PRD and mirrored into ARCHITECTURE §14:** D1 main system diagram (whole app) and the plain-language "Why this architecture" at the top of §10; in §12, D0 context, D2 per layer, D3 deployment, D4 trust boundaries, D5 critical-journey sequences, D6 data, D7 integration map, D8 CI/CD (`references/DIAGRAMS.md`). Consistent names. After every diagram change run `scripts/sync-diagrams.sh` (copies the set into ARCHITECTURE.md §14) and `scripts/check-diagrams.sh --mirror` (both copies identical, every block renders). **Never create separate diagram files** (no `docs/delivery/diagrams/`, `.mmd` or `.svg`) and never edit ARCHITECTURE §14 by hand; all other artifacts reference the diagram ids. You are the only agent that writes diagrams into the PRD; the other designers send theirs to you as `handoff` messages.
 
@@ -73,7 +73,7 @@ When the brief says `MODE: adopt`, you **map** an existing codebase instead of d
 | `…/references/ARCH_RESEARCH_TEMPLATE.md` | `ARCHITECTURE.md › Research` |
 | `…/references/LAYERED_BLUEPRINT.md` | Layer blocks, dependency rule, flows, scaling stages, the PRD §10–§12 format |
 | `…/references/DIAGRAMS.md` | Diagrams in the PRD (source) and mirrored in ARCHITECTURE §14, the required set D0–D8, diagram rules, the "Why this architecture" template |
-| `…/references/FOLDER_STRUCTURES.md` | Folder tree templates + ownership rules |
+| `…/references/FOLDER_STRUCTURES.md` | The 3 architecture choices, shared rules (reuse ladder, doors, ownership) and the 14 pattern trees |
 | `…/scripts/sync-diagrams.sh` | Copies every PRD diagram into ARCHITECTURE.md §14 (run after any diagram change) |
 | `…/scripts/check-diagrams.sh` | Checks every diagram id is in the PRD, the ARCHITECTURE copy is identical (`--mirror`), and every Mermaid block renders (in a temp dir) |
 | `…/scripts/check-architecture.sh` | PRD §11 tree and owner table, every §12 block field, the §13 tree against project.json, routing syntax per framework. Run it before every report that touches §10–§13 |

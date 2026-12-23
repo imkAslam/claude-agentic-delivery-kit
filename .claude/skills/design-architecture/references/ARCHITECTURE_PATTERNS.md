@@ -17,6 +17,8 @@ Use this catalog to pick candidates, then confirm them with fetched sources ([RE
 | **Micro-frontends** | Many teams own separate parts of a large web app | Independent frontend deploys | Bundle/UX consistency, shared-dependency complexity | Large orgs only |
 | **Cell-based / multi-tenant shards** | Very large SaaS; tenant isolation; blast-radius limits | Add cells or shards | Routing layer, operational overhead | Late-stage scale |
 
+**Folder trees:** every style above has its tree in [FOLDER_STRUCTURES.md](FOLDER_STRUCTURES.md): layered §1 · modular monolith §2 · hexagonal §3 (per module) · microservices §10 · event-driven §8 · CQRS §9 · serverless §11 · BFF §7 · micro-frontends §14; repo shapes: monorepo §4, single full-stack app §5; clients: web §6, mobile §12, another language §13. Cell-based shards have no template (late-stage scale). Record the choice in `project.json → architecture`.
+
 **Evolution path (prefer it over big-bang design):**
 Stage 1 modular monolith + managed DB → Stage 2 add a cache, queue/workers and read replicas → Stage 3 extract the hot or independent modules into services, behind the same contracts → Stage 4 partitioning, cells, multi-region.
 

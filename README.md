@@ -360,6 +360,7 @@ Skills follow the Claude Code skill format (`SKILL.md` with frontmatter, referen
 Bundled scripts:
 - `check-diagrams.sh`: every required diagram exists in the PRD, the copy in ARCHITECTURE.md is identical (`--mirror`), and each one renders.
 - `check-architecture.sh`: PRD §11 holds the full folder tree and its owner table, every layer block in ARCHITECTURE §12 has all nine fields, the §13 tree shows everything `project.json` owns, and no Next.js route groups appear in another framework.
+- `check-structure.sh`: the real code tree follows the patterns the architect chose (`project.json → architecture`: 3-tier, modular monolith, monorepo, full-stack app, feature folders and more, in FOLDER_STRUCTURES.md): every folder has an owner, deployables live in `apps/`, no catch-all packages, a door on every backend module, features in `src/features/`, and the boundary lint and copy-paste check are wired in. The integrator runs it at every integration.
 - `sync-diagrams.sh`: copies every diagram from the PRD into ARCHITECTURE.md §14.
 - `check-tokens.sh`: validates the DTCG token file, resolves aliases, checks WCAG contrast and OKLab distinctness (brand vs status colors, with protanopia/deuteranopia simulation) per theme, and emits CSS variables.
 - `render-png.sh`: mockups to PNG with Playwright, falling back to Chrome headless.
