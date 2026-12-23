@@ -7,7 +7,7 @@ user-invocable: false
 
 # Review checklists
 
-**Verdict:** `APPROVE` only when there are no P1 or P2 findings (no CRITICAL/HIGH for security). P3 findings are allowed and get listed. Each finding: `[sev] file:line — problem — required change`.
+**Verdict:** `APPROVE` only when there are no P1 or P2 findings (no CRITICAL/HIGH for security). P3 findings are allowed and get listed as notes: they **never start another round** (the engineer fixes them only while touching that code anyway). The same rule holds for every document review loop (PRD, architecture, design, release). Each finding: `[sev] file:line — problem — required change`.
 **Severity:** P1 = wrong behavior, data loss, a security hole, or a broken contract or boundary · P2 = a missing AC/state/test, or a maintainability or performance risk that will bite · P3 = style or a nit.
 
 ## Common (every review)

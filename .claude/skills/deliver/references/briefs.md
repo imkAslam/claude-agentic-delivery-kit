@@ -9,7 +9,7 @@ GOAL: <one sentence: what "done" means for this call>
 SCOPE: 1. <deliverable> 2. <deliverable> 3. …   (numbered; each one checkable)
 NOT IN SCOPE: <what must not be touched or added, even if it looks useful>
 DONE WHEN: <the checks that must pass: commands, states visible, files present>
-INPUTS: <artifact paths + the sections/IDs that matter>
+INPUTS: <artifact paths + the sections/IDs that matter; build steps: the ticket's `read_only:` anchors as `file:line-line` (find them with `grep -n`), never a whole document>
 TICKET: <id, title, AC-/BR-/TC- refs, contract operations, depends_on>          (build steps only)
 OWNED PATHS: <the globs from project.json roles.<role>.paths>                    (build steps only)
 BRANCH: <branch> from <base>   (from `delivery-state.sh branch ticket <id>`; the engineer runs `git switch <branch>` first; reviewers diff `<base>...<branch>`)   (build + review steps)

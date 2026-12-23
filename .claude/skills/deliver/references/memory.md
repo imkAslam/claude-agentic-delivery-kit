@@ -30,8 +30,8 @@ The kit does **not** rely on Claude Code's personal auto memory for project fact
 - Before a step that spans many agent calls (a build fork, a long correction loop), write one checkpoint: `delivery-state.sh note "checkpoint: <step> — done: <ids>; next: <ids>"`. `summary` shows the last note, so a resumed session knows where inside the step it was.
 
 ## 5. Compaction and new sessions
-1. Claude Code compacts the orchestrator's conversation automatically when it fills up. The human can also run `/compact` (the orchestrator can't run it itself); the gate summary suggests it after each decision, which is the cheapest moment.
-2. The SessionStart hook (`startup|resume|compact`) prints the run summary, the last checkpoint, the coding status and the lessons count.
+1. At each gate and milestone end the orchestrator suggests **`/clear` then `/deliver resume`**: a fresh session is the cheapest one, because nothing the run needs lives only in the conversation. Inside a long step, Claude Code compacts automatically, and the human can run `/compact` (the orchestrator can't run either itself).
+2. The SessionStart hook (`startup|resume|clear|compact`) prints a short digest: where the run is and what it waits on (from the progress board), the run summary, the last checkpoint, the coding status, the lessons count and whether `docs/CODEMAP.md` is stale.
 3. The orchestrator re-reads **only** the current step in [workflow.md](workflow.md) and continues. Approved gates are never redone.
 
 ## 6. Continuing agents, and when that fails

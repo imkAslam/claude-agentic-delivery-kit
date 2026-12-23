@@ -20,7 +20,8 @@ LOG="docs/delivery/GATE-LOG.md"
 PLAN="docs/delivery/PLAN.md"
 PROGRESS_BEGIN="<!-- progress:begin -->"
 PROGRESS_END="<!-- progress:end -->"
-MAX="${DELIVERY_MAX_ROUNDS:-3}"
+MAX="${DELIVERY_MAX_ROUNDS:-2}"            # review rounds per loop
+ATTEMPTS="${DELIVERY_MAX_ATTEMPTS:-3}"     # engineer attempts per ticket
 LANES="adopt understand plan build verify release done"
 TICKET_STATUSES="backlog ready in_progress in_review changes_requested approved done verified reopened blocked cancelled"
 TICKET_TYPES="feature chore spike bug"
@@ -452,7 +453,7 @@ case "$cmd" in
     need_state; [ $# -eq 1 ] || die "usage: round <loop-id>"
     upd '.rounds[$k] = ((.rounds[$k] // 0) + 1)' --arg k "$1"
     n=$(jq -r --arg k "$1" '.rounds[$k]' "$STATE"); echo "$n"
-    if [ "$n" -ge "$MAX" ]; then echo "CAP_REACHED"; exit 3; fi
+    if [ "$n" -ge "$MAX" ]; then progress_auto; echo "CAP_REACHED"; exit 3; fi
     ;;
   round-reset)
     need_state; upd 'del(.rounds[$k])' --arg k "$1"
@@ -735,7 +736,7 @@ EOF
         [ $# -eq 1 ] || die "usage: ticket attempt <id>"
         upd '.tickets[$i].attempts = ((.tickets[$i].attempts // 0) + 1)' --arg i "$1"
         n=$(jq -r --arg i "$1" '.tickets[$i].attempts' "$STATE"); echo "$n"
-        if [ "$n" -ge "$MAX" ]; then echo "CAP_REACHED"; exit 3; fi
+        if [ "$n" -ge "$ATTEMPTS" ]; then progress_auto; echo "CAP_REACHED"; exit 3; fi
         ;;
       set)
         [ $# -eq 3 ] || die "usage: ticket set <id> <field> <value>"

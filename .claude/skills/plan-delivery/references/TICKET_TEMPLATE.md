@@ -10,6 +10,7 @@ acceptance: [AC-…]            test_cases: [TC-…]            contracts: [<ope
 owned_paths: ["<subset of project.json roles.<role>.paths>"]
 mockups: [docs/delivery/mockups/<screen>-*.png]                (UI tickets)
 components: [<DESIGN.md › Components components used>]                  (UI tickets)
+read_only: [PRD §6 AC-…, <contract file>#<operationId>, DATA-MODEL §<table>, CODEMAP <module>]   (exactly what the engineer reads; the brief turns them into line ranges)
 
 ## Goal
 One or two sentences: the user-visible outcome of the whole capability.

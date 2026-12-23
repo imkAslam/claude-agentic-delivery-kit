@@ -7,7 +7,7 @@ Each step below shows its `step id` for `delivery-state.sh set-step <lane> <step
 0. **Progress is visible in `PLAN.md`.** `delivery-state.sh` redraws the progress board at the top of `docs/delivery/PLAN.md` after every state change: every lane, step and gate, and every ticket with its status and checklist. Never edit it by hand.
 0. **Few documents.** A run writes only the lean set in [documents.md](documents.md); `X.md › Name` is a section of X.md. Evidence is shown in return blocks and summarized in `REVIEW.md`, never stored as files. Agents that write sections of the same file run one after another.
 1. The latest **agreed** decision wins; a newer draft or a later timestamp alone does not. Gate approvals are tied to file hashes.
-2. At most `$DELIVERY_MAX_ROUNDS` (3) consolidated review rounds per loop; anything still unresolved goes to the human.
+2. At most `$DELIVERY_MAX_ROUNDS` (2) consolidated review rounds per loop (only P1/P2 findings start another round); anything still unresolved goes to the human.
 3. No claim without evidence. Reuse real screenshots and logs. A badge or a score is not evidence.
 4. Each role writes only to its own paths (`project.json → roles.<role>.paths`). Contracts freeze at G2.
 5. Only the orchestrator forks, joins, triages and runs gates. Subagents never ask the human directly.

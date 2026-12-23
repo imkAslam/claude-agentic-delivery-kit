@@ -636,5 +636,10 @@ yes $? "moving to the next step closes non-blocking info messages, never questio
 before=$(cat "$PP"); out=$(cd "$PR" && DELIVERY_PROGRESS=off CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket status T-002 in_progress 2>&1)
 [ "$(cat "$PP")" = "$before" ]; yes $? "DELIVERY_PROGRESS=off leaves the board alone"
 
+pg ticket add T-009 backend ms-1 "Attempts" --size S
+out=$(cd "$PR" && DELIVERY_MAX_ROUNDS=2 CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket attempt T-009 2>&1; cd "$PR" && DELIVERY_MAX_ROUNDS=2 CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket attempt T-009 2>&1); c=$?
+[ $c -eq 0 ] && ! printf '%s' "$out" | grep -q CAP_REACHED; yes $? "two review rounds do not cap a ticket's attempts (DELIVERY_MAX_ATTEMPTS, default 3)"
+pg ticket attempt T-009; [ $c -eq 3 ] && printf '%s' "$out" | grep -q CAP_REACHED; yes $? "the third attempt reaches the attempt cap"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

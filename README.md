@@ -495,7 +495,7 @@ How it stays within the context window on a long, real project:
 (`.claude/skills/deliver/references/cost.md`)
 - **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else. An agent escalates to opus for one call only after two failures or a P1 design flaw.
 - **Profiles** (`DELIVERY_PROFILE`):
-  - `lean`: fewer directions, key-screen mockups, 2 review rounds, 2 parallel agents.
+  - `lean`: fewer directions, key-screen mockups, 2 review rounds, 3 parallel agents.
   - `standard` (the default).
   - `thorough`: every state on desktop, mobile and dark, a second opinion on P1 areas, 4 parallel agents.
 
@@ -519,9 +519,10 @@ How it stays within the context window on a long, real project:
 ### Environment (`.claude/settings.json → env`)
 | Variable | Default | Meaning |
 |---|---|---|
-| `DELIVERY_MAX_ROUNDS` | `3` | Review rounds per loop and attempts per ticket before escalating to you |
+| `DELIVERY_MAX_ROUNDS` | `2` | Review rounds per loop before escalating to you (only P1/P2 findings start another round) |
+| `DELIVERY_MAX_ATTEMPTS` | `3` | Engineer attempts per ticket before escalating to you |
 | `DELIVERY_PROFILE` | `standard` | `lean` · `standard` · `thorough` |
-| `DELIVERY_MAX_PARALLEL` | `3` | Agents running at once in a fork |
+| `DELIVERY_MAX_PARALLEL` | `5` | Agents running at once in a fork (more at once finishes sooner for the same tokens) |
 | `DELIVERY_TOKEN_BUDGET` | `0` | Token budget for the run (0 = none) |
 | `DELIVERY_FRESH_CONTEXT` | `100000` | Above this context size (tokens), a correction round goes to a fresh agent with a handover instead of continuing the old one |
 

@@ -2,16 +2,17 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "agent": "orchestrator",
   "env": {
-    "DELIVERY_MAX_ROUNDS": "3",
+    "DELIVERY_MAX_ROUNDS": "2",
+    "DELIVERY_MAX_ATTEMPTS": "3",
     "DELIVERY_PROFILE": "standard",
-    "DELIVERY_MAX_PARALLEL": "3",
+    "DELIVERY_MAX_PARALLEL": "5",
     "DELIVERY_TOKEN_BUDGET": "0",
     "DELIVERY_FRESH_CONTEXT": "100000"
   },
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|compact",
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-context.sh" }
         ]
