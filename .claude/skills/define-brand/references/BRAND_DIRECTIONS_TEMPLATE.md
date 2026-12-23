@@ -31,6 +31,18 @@ Trends seen · table stakes and clichés · what we take (patterns only). Or: "n
 | Board | brand/directions/A-board.png | | |
 | Cost or licensing impact | none (open fonts) | | |
 
+### Difference test (fill before review; the design-reviewer checks it)
+Compare the boards as **greyscale wireframes side by side**, not their descriptions.
+| Pair | Skeleton (layout masses) | Type | Colour | Hero visual | Shared |
+|---|---|---|---|---|---|
+| A · B | different | same family | different | different | 1 |
+| A · C | | | | | |
+| B · C | | | | | |
+- Any two directions share **at most one** of skeleton, type, colour and hero visual. Squint at the block masses: the same distribution (big left, small right) means the skeleton is shared.
+- At least one direction **breaks the category cliché** (for AI and developer tools: black background, purple-blue glow, floating particles, pill buttons; name the cliché of this product's category).
+- No filler direction: every one must fit the brand foundation and be buildable within the budget; a "safe minimal" option that exists only to make the others look bold is replaced.
+Adapted from oil-oil/oil-ui (MIT; NOTICE.md).
+
 ## 3. Recommendation
 Direction <X>, because <tie to the personas, goals and the competitor gap>. What the client gives up by choosing it.
 

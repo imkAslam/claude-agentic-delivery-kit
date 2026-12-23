@@ -12,7 +12,7 @@ Agents talk to each other **through the orchestrator**, which works like a messa
 | `request` | Asks another role to **do work** (a change in its paths, a token, a test id, a contract field) | Turn it into a ticket (build lanes) or a brief item (design lanes) for the recipient |
 | `handoff` | "My artifact is ready for you" (a contract frozen, mockups rendered, a plan done) | Start or continue the consumer with the artifact paths |
 | `finding` | A review or test result for the owner | Route it per `triage.md` |
-| `info` | FYI, no action needed | Log it; attach it to the recipient's next brief |
+| `info` | FYI, no action needed | Log it; attach it to the recipient's next brief. `set-step` closes the open non-blocking `info` messages when the step moves on, so they never pile up |
 | `decision-needed` | Only a human can decide: **business, scope, pricing/budget, legal/compliance, brand, risk, accounts, timing** (`.claude/rules/decision-policy.md`) | Classify it first. Technical → back to the sender to decide. Business → queue it for the next gate (at most 5 questions, each with a recommended default), and ask immediately only if it's blocking with no default. Then send the answer to every affected agent |
 
 ## Sending (in the sender's return block)

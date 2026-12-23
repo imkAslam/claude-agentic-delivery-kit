@@ -2,6 +2,8 @@
 
 With: REACT.md (components, state, hooks), TYPESCRIPT.md. Templates: `create-screen`.
 
+**Baseline:** React Native with the New Architecture (0.76 or newer), on a current Expo SDK. **Upstream docs:** https://docs.expo.dev/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Structure and navigation
 - Expo (managed or prebuild) unless the architecture says otherwise; feature folders; screens are thin containers over presentational components.
 - One navigation library (Expo Router or React Navigation) with typed routes and params; deep links and universal links configured and tested.

@@ -31,7 +31,7 @@ Project-specific facts (stack, roles and their paths, commands, hosting) are imp
 | Verify & Accept | **acceptance** Client Acceptance + Quality |
 | Release & Operate | **g3** Named release → **ops_ack** Operations handoff |
 
-Only the human approves a gate (the `gate-review` skill). Review loops cap at `DELIVERY_MAX_ROUNDS` (3); after that, the orchestrator writes a failure report and asks the human. Which agents work in each lane: `workflow.md` and the README.
+Only the human approves a gate (the `gate-review` skill). Review loops cap at `DELIVERY_MAX_ROUNDS` (2) and ticket attempts at `DELIVERY_MAX_ATTEMPTS` (3); after that, the orchestrator writes a failure report and asks the human. Which agents work in each lane: `workflow.md` and the README.
 
 ## Non-negotiable rules
 1. **Ownership:** each role writes only inside `project.json → roles.<role>.paths`. Shared files have one owner. Contracts are frozen after G2. (`guard-boundary.sh`, `check-ownership.sh`)

@@ -78,4 +78,8 @@ Every board and asset renders (PNG next to the HTML/SVG); every palette passes `
     ├── VOICE_AND_TONE.md             # voice traits, tone by context, microcopy patterns, word list
     ├── LOGO_AND_ICONS.md             # logo and custom icons: online reference research, construction, SVG hygiene, review
     └── BRAND_ASSETS.md               # logo set, favicon, app icons, social images, email, splash: sizes and formats
+scripts/
+    ├── logo-board.sh                 # one sheet of marks at 16-120 px, on dark, as an app icon and in a header
+    ├── wordmark.sh                   # a name set in a real font file, as outlined SVG paths
+    └── check-logo.sh                 # logo craft: live text, rasters, filters, colours, square viewBox, stroke weights, near-miss angles, tiny details
 ```

@@ -604,5 +604,71 @@ out=$(bash "$DB/logo-board.sh" "$LB/board.html" "$LB/a.svg" --brand "#4338ca" --
 out=$(bash "$DB/logo-board.sh" "$LB/board.html" "$LB/missing.svg" 2>&1); c=$?; [ $c -eq 2 ]; yes $? "the logo board refuses a missing mark"
 out=$(bash "$DB/wordmark.sh" "$LB/no-font.ttf" "Demo" "$LB/w.svg" 2>&1); c=$?; [ $c -eq 2 ]; yes $? "the wordmark tool refuses a missing font file"
 
+echo
+echo "progress board in PLAN.md (generated from the run state), checklists, time words, messages"
+PR="$TMP/progress"; mkdir -p "$PR/.claude"; for part in agents hooks rules skills settings.json; do cp -R "$KIT/$part" "$PR/.claude/"; done
+( cd "$PR" && git init -q )
+pg() { out=$(cd "$PR" && env -u DELIVERY_PROGRESS CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" "$@" 2>&1); c=$?; }
+PP="$PR/docs/delivery/PLAN.md"
+pg init; [ -f "$PP" ] && grep -q '<!-- progress:begin -->' "$PP" && grep -q '▶ Read the client evidence' "$PP"; yes $? "init writes the board into PLAN.md with the whole run and the current step"
+pg set-step plan planning; pg milestone ms-1
+pg ticket add T-001 backend ms-1 "Backend foundation" --type chore --size S --checklist "scaffold|health|test database"
+pg ticket add T-002 backend ms-1 "Auth API" T-001 --size L --checklist "signup|login|reset"
+grep -q 'T-002 · backend · Auth API — \*\*ready\*\* · checklist 0/3' "$PP" && grep -q '▶ Milestones and tickets' "$PP"; yes $? "a new ticket appears on the board at once, with its checklist"
+pg ticket tick T-002 1,2; [ $c -eq 0 ] && grep -q 'checklist 2/3' "$PP"; yes $? "ticking checklist items updates the board"
+pg ticket tick T-002 7; [ $c -ne 0 ]; yes $? "a checklist item that does not exist is refused"
+pg ticket set T-002 checklist "signup|login|reset|logout"; grep -q 'checklist 2/4' "$PP"; yes $? "re-planning the checklist keeps the ticks of unchanged items"
+pg ticket status T-001 in_progress; grep -q 'T-001 · backend · Backend foundation — \*\*in progress\*\*' "$PP"; yes $? "a status change shows on the board"
+pg ticket add T-003 backend ms-1 "Login error not shown" --type bug --of T-002 --severity P2
+grep -q '^  - \[ \] T-003 · bug P2 · backend' "$PP"; yes $? "a bug is listed under its original ticket"
+pg progress --check; [ $c -eq 0 ]; yes $? "progress --check passes when the board matches the state"
+sed -i.bak 's/checklist 2\/4/checklist 4\/4/' "$PP"; pg progress --check; [ $c -eq 1 ]; yes $? "progress --check fails after a hand edit of the board"
+pg progress; pg progress --check; [ $c -eq 0 ]; yes $? "progress rewrites the board from the state"
+printf '\n# Delivery plan\n\n## Milestones\n| ms-1 | Sign-in | critical path 3 days |\n\n# Tickets\n### T-002 · backend · Auth API\n' >> "$PP"
+pg approve g2 approve Human ok docs/delivery/PLAN.md; pg ticket status T-001 in_review; pg verify g2
+[ $c -eq 0 ] && grep -q '^### T-002 · backend · Auth API' "$PP"; yes $? "redrawing the board keeps the planner's sections and never invalidates an approved PLAN.md"
+pg plan-check ms-1; printf '%s' "$out" | grep -q 'time estimate'; yes $? "plan-check warns about a time estimate in the plan"
+pg msg add qa-agent backend-engineer info TC-1 "fyi"; pg msg add qa-agent backend-engineer question TC-2 "which code?" blocking
+pg msg add api-designer solution-architect handoff D6 "diagram"
+pg summary; printf '%s' "$out" | grep -q 'Open messages: 1 blocking, 2 other'; yes $? "the summary counts blocking messages first"
+pg set-step build dispatch; pg msg open; [ "$(printf '%s\n' "$out" | grep -c .)" -eq 2 ] && printf '%s' "$out" | grep -q BLOCKING && printf '%s' "$out" | grep -q handoff
+yes $? "moving to the next step closes non-blocking info messages, never questions or handoffs"
+before=$(cat "$PP"); out=$(cd "$PR" && DELIVERY_PROGRESS=off CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket status T-002 in_progress 2>&1)
+[ "$(cat "$PP")" = "$before" ]; yes $? "DELIVERY_PROGRESS=off leaves the board alone"
+
+pg ticket add T-009 backend ms-1 "Attempts" --size S
+out=$(cd "$PR" && DELIVERY_MAX_ROUNDS=2 CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket attempt T-009 2>&1; cd "$PR" && DELIVERY_MAX_ROUNDS=2 CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket attempt T-009 2>&1); c=$?
+[ $c -eq 0 ] && ! printf '%s' "$out" | grep -q CAP_REACHED; yes $? "two review rounds do not cap a ticket's attempts (DELIVERY_MAX_ATTEMPTS, default 3)"
+pg ticket attempt T-009; [ $c -eq 3 ] && printf '%s' "$out" | grep -q CAP_REACHED; yes $? "the third attempt reaches the attempt cap"
+
+( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm base )
+printf '<!-- built-from: %s -->\n# Code map\n' "$(git -C "$PR" rev-parse --short HEAD)" > "$PR/docs/CODEMAP.md"
+( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm "docs: code map" )
+out=$(echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" 2>&1)
+printf '%s' "$out" | grep -q '^\*\*Now:\*\* Build and review' && printf '%s' "$out" | grep -q '^\*\*Waiting on:\*\*' && ! printf '%s' "$out" | grep -q 'CODEMAP: stale'
+yes $? "the session digest leads with where the run is and what it waits on; committing the code map does not make it stale"
+mkdir -p "$PR/api"; echo x > "$PR/api/new.ts"; ( cd "$PR" && git add -A && git -c user.email=t@t -c user.name=t commit -qm code )
+out=$(echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" 2>&1); printf '%s' "$out" | grep -q 'CODEMAP: stale since'
+yes $? "the digest flags a code map that is behind changed code"
+sed -i.bak 's/^\*\*Now:\*\*.*/**Now:** stale/' "$PP"; echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" >/dev/null 2>&1; pg progress --check; [ $c -eq 0 ]
+yes $? "the session hook redraws a stale progress board"
+
+UF="$TMP/ui-lint"; mkdir -p "$UF"; CU="$REPO/.claude/skills/build-design-system/scripts/check-ui.sh"
+printf '<!doctype html><html><head><style>body{background:#eef0f4;font-family:sans-serif} .c{background:#fff;border-radius:12px;width:220px;height:120px;display:inline-block;margin:8px} .n{font-size:32px;font-weight:700} .t{font-size:10px;color:#999}</style></head><body><div class="c"><div class="n">1,238</div><span class="t">just now</span></div><div class="c"><div class="n">412</div></div><div class="c"><div class="n">97</div></div><div class="c"><div class="n">+1.83%%</div></div></body></html>\n' > "$UF/bad.html"
+printf '<!doctype html><html><head><style>body{background:#fff;color:#111;font:16px/1.5 sans-serif}</style></head><body><h1>Orders</h1><p>Mara Lindqvist ordered yesterday at 16:12.</p></body></html>\n' > "$UF/good.html"
+out=$(bash "$CU" "$UF/bad.html" 2>&1); c=$?
+if [ $c -eq 3 ]; then yes 0 "check-ui: skipped, no renderer on this machine"; else
+  [ $c -eq 1 ] && printf '%s' "$out" | grep -q filledCardWall && printf '%s' "$out" | grep -q smallText && printf '%s' "$out" | grep -q heavyDisplayNum; yes $? "check-ui flags a card wall, 10 px text and heavy display numbers on the render"
+  out=$(bash "$CU" "$UF/good.html" 2>&1); [ $? -eq 0 ]; yes $? "check-ui passes a plain, readable page"
+  [ -z "$(ls -A "$UF" | grep check-ui)" ]; yes $? "check-ui leaves no temporary copy behind"
+fi
+out=$(bash "$CU" "$UF/missing.html" 2>&1); [ $? -eq 2 ]; yes $? "check-ui refuses a missing file"
+CL="$REPO/.claude/skills/define-brand/scripts/check-logo.sh"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M12 16 C12 46 52 46 52 16" fill="none" stroke="#4338ca" stroke-width="6"/></svg>\n' > "$UF/good.svg"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64"><text x="4" y="40">Ab</text><path d="M10 10 L50 12" stroke="#111"/><path d="M1 1" fill="#e11"/><path d="M2 2" fill="#0a0"/><path d="M3 3" fill="#00f"/></svg>\n' > "$UF/bad.svg"
+out=$(bash "$CL" "$UF/good.svg" 2>&1); [ $? -eq 0 ]; yes $? "check-logo passes a clean one-colour mark"
+out=$(bash "$CL" "$UF/bad.svg" 2>&1); c=$?; [ $c -eq 1 ] && printf '%s' "$out" | grep -q 'live <text>' && printf '%s' "$out" | grep -q '4 colours' && printf '%s' "$out" | grep -q 'not square'
+yes $? "check-logo fails live text and too many colours, and warns about a non-square viewBox"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

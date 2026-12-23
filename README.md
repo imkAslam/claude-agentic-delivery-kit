@@ -227,11 +227,13 @@ Step ids come from `.claude/skills/deliver/references/workflow.md`, the source o
 
 **Real, right-sized tickets.** One ticket is one cohesive capability of one module, for one role. Tickets are sliced by capability, never by layer.
 
-| Size | Effort | Example |
+| Size | Content | Example |
 |---|---|---|
-| S | ≤ 1 day | A bug fix, a chore, a small change |
-| M | 1–2 days (default) | Profile & settings API (4 operations) |
-| L | 2–4 days (maximum, with a checklist) | **Auth API**: signup, login, logout, refresh, email verification, OTP, forgot/reset password, all in one ticket |
+| S | 1–2 operations or one screen state | A bug fix, a chore, a small change |
+| M | 3–5 operations or 2–4 screens (default) | Profile & settings API (4 operations) |
+| L | 6–8 operations or 5–6 screens, at most ~15 AC (maximum, with a checklist) | **Auth API**: signup, login, logout, refresh, email verification, OTP, forgot/reset password, all in one ticket |
+
+Sizes measure content, never time: the plan holds no days, hours or dates (agents don't work in days, and estimating them costs tokens for nothing).
 
 - **Too small** (one endpoint per ticket, a ticket per config file): merge.
 - **Too big** (more than about 8 operations or 6 screens, or more than one module): split by capability.
@@ -493,7 +495,7 @@ How it stays within the context window on a long, real project:
 (`.claude/skills/deliver/references/cost.md`)
 - **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else. An agent escalates to opus for one call only after two failures or a P1 design flaw.
 - **Profiles** (`DELIVERY_PROFILE`):
-  - `lean`: fewer directions, key-screen mockups, 2 review rounds, 2 parallel agents.
+  - `lean`: fewer directions, key-screen mockups, 2 review rounds, 3 parallel agents.
   - `standard` (the default).
   - `thorough`: every state on desktop, mobile and dark, a second opinion on P1 areas, 4 parallel agents.
 
@@ -517,9 +519,10 @@ How it stays within the context window on a long, real project:
 ### Environment (`.claude/settings.json → env`)
 | Variable | Default | Meaning |
 |---|---|---|
-| `DELIVERY_MAX_ROUNDS` | `3` | Review rounds per loop and attempts per ticket before escalating to you |
+| `DELIVERY_MAX_ROUNDS` | `2` | Review rounds per loop before escalating to you (only P1/P2 findings start another round) |
+| `DELIVERY_MAX_ATTEMPTS` | `3` | Engineer attempts per ticket before escalating to you |
 | `DELIVERY_PROFILE` | `standard` | `lean` · `standard` · `thorough` |
-| `DELIVERY_MAX_PARALLEL` | `3` | Agents running at once in a fork |
+| `DELIVERY_MAX_PARALLEL` | `5` | Agents running at once in a fork (more at once finishes sooner for the same tokens) |
 | `DELIVERY_TOKEN_BUDGET` | `0` | Token budget for the run (0 = none) |
 | `DELIVERY_FRESH_CONTEXT` | `100000` | Above this context size (tokens), a correction round goes to a fresh agent with a handover instead of continuing the old one |
 
@@ -638,6 +641,9 @@ Created during a run, in the target project:
 - Dynamic security testing runs only against environments the project owns and has authorized, never production.
 
 ---
+
+## Credits
+Some rules, checks and templates are adapted from MIT-licensed projects: oil-oil/oil-ui (UI lint, review vetoes, direction tests), kaankiziltug/logo-design-skill (logo audit and craft), OthmanAdi/planning-with-files, KnowifyLab/Understand-Anything, Jeffallan/claude-skills, michael-denyer/pstack-claude and addyosmani/agent-skills. Ideas only from thedotmack/claude-mem and deanpeters/Product-Manager-Skills. Sources, licences and what came from each: [NOTICE.md](NOTICE.md).
 
 ## License
 [MIT](LICENSE) © 2026 Kamran Aslam. You may use, copy, modify and distribute the kit, including commercially, as long as the copyright and license notice stay with it. It comes with no warranty.

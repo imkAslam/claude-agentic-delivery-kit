@@ -2,6 +2,8 @@
 
 With: `coding-standards.md`, OOP_AND_PATTERNS.md. Applies to frontend, backend and mobile TypeScript.
 
+**Baseline:** TypeScript 5.x with `strict` on (the rules hold for later versions). **Upstream docs:** https://www.typescriptlang.org/docs/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Compiler and tooling (must)
 - `strict: true`, plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `useUnknownInCatchVariables`. Prefer `exactOptionalPropertyTypes` on new projects.
 - ESLint with `@typescript-eslint` (recommended-type-checked), import-boundary rules, `complexity`, `max-depth`, `max-params`; Prettier for formatting. Typecheck (`tsc --noEmit`) runs in CI.

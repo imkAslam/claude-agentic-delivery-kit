@@ -30,6 +30,7 @@ Score each dimension with [READINESS_RUBRIC.md](references/READINESS_RUBRIC.md) 
 
 ### Step 4: Gaps, consequences, questions
 - Each gap gets a dimension, a **consequence** if left unresolved (which work it blocks or puts at risk) and a severity: `critical` (dependent work can't start), `major`, or `minor`.
+- **Read back before asking.** Start this section with four short lists drawn from the evidence: **Known** (agreed, with its source), **Assumed** (a reasonable default you will work on, labeled `ASSUMPTION:`), **Missing** (not in the evidence) and **Conflicting** (two sources disagree, and which one supersedes). Ask only about what is Missing or Conflicting and has no safe default; Known and Assumed items are never asked.
 - Each question is concrete and answerable, linked to the gap it closes, and ordered by impact. Offer options where it helps ("A or B?").
 
 ### Step 5: Recommendation

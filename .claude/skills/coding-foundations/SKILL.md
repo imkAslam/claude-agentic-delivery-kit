@@ -12,7 +12,7 @@ The rules say *what* good code must satisfy (`.claude/rules/engineering-principl
 ## Which guides apply
 The solution-architect lists them per role in `.claude/project.json → roles.<role>.guides` and in `PROJECT.md` ("Coding guides"). Every build and review brief carries them in its `GUIDES:` line.
 
-| Guide | Read it for |
+| Guide | Load when |
 |---|---|
 | [OOP_AND_PATTERNS.md](references/OOP_AND_PATTERNS.md) | **Every role that writes code.** SOLID, class design, domain modeling, design patterns, anti-patterns |
 | [FORMS_AND_VALIDATION.md](references/FORMS_AND_VALIDATION.md) | **Every role that builds forms or validates input** (frontend, mobile, backend): one schema per rule shared by client and server, the library per stack (React Hook Form or Formik with zod or yup, VeeValidate, Angular Reactive Forms, Superforms, Pydantic, class-validator, Bean Validation, FluentValidation…), field rules, accessible errors, server-error mapping, tests |
@@ -36,7 +36,7 @@ The solution-architect lists them per role in `.claude/project.json → roles.<r
 A stack not listed: the architect writes a short guide in the same format into `PROJECT.md` ("Coding guides"), covering structure, types, errors, async, data access, testing and a review checklist.
 
 ## How to use
-- **Engineers:** before the first ticket of a session, read OOP_AND_PATTERNS (once) and the guides in your brief's `GUIDES:` line, only the sections your ticket touches. Before returning, run the guide's **Review checklist** against your diff.
+- **Engineers:** before the first ticket of a session, read OOP_AND_PATTERNS (once) and the guides in your brief's `GUIDES:` line, only the sections your ticket touches. Each stack guide starts with its **Baseline** (the version its advice assumes) and the upstream docs; the version pinned in PROJECT.md wins. Before returning, run the guide's **Review checklist** against your diff.
 - **Reviewers:** apply the guide's Review checklist on top of `review-checklists`. A violated **must** is a P2 finding (P1 when it affects correctness, security or data); a **prefer** is a P3 suggestion.
 - **Architect:** pick the guides at `boundaries`, pin the tools they name (formatter, linter, type checker) in `project.json → commands`, and record any deliberate deviation from a guide in an ADR and in PROJECT.md.
 - **Conflicts:** the project's ADRs and PROJECT.md win over a guide; a guide wins over personal preference.

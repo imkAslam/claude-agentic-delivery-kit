@@ -15,6 +15,7 @@ Tests exist to prove the feature works for the user, not to mirror the code. Bui
 3. **Write the feature tests** from the acceptance criteria:
    - **Backend:** one test group per operation group, through the real HTTP layer and the test database: the happy path, each validation and permission rule, each error the contract defines, and concurrency where the rule mentions it.
    - **Frontend / mobile:** one test group per screen, through what the user sees: each state (loading, empty, error, success, no permission), the form rules, and the calls it makes (against the contract mocks).
+   - **Outcome checks, not just messages.** When the screen or API says "saved", reopen or re-read the record and assert the value is there. Make a send fail once, retry, and assert nothing was duplicated. Edit through the most obvious entry point (the row's own edit action), not only create. A success message claims only what the test proved happened.
    - Name each test after the criterion it proves (`AC-ORD-2: missing postcode shows an error`).
 4. **Add unit tests only for complex logic:** calculations, permission rules, state machines, parsers, data transformations. A function that only passes data along needs none.
 5. **Run the role's `lint`, `typecheck` and `test`** (`project.json → roles.<role>.commands`). All green before you report.

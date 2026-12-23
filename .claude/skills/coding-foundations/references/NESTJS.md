@@ -2,6 +2,8 @@
 
 With: NODE.md, TYPESCRIPT.md, OOP_AND_PATTERNS.md. Templates: `create-endpoint/references/BACKEND_TEMPLATES.md` (NestJS section).
 
+**Baseline:** NestJS 10 or newer, on the Node baseline. **Upstream docs:** https://docs.nestjs.com/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Modules and layering
 - **One module per feature/bounded context** (`OrdersModule`), exporting only the providers other modules need. A `SharedModule`/`CoreModule` only for genuinely cross-cutting providers (config, logging, DB).
 - **Controllers are thin:** map HTTP ↔ DTOs, call one use case/service, return the response DTO. No business rules, no repository calls in controllers.

@@ -9,13 +9,13 @@ Components make a screen look finished; **composition** makes it look designed. 
 
 ## 2. Dashboard
 - **Page header:** a title that says something ("Good morning, Dr. Patel"), a subline with the one thing that matters today, and at most one primary action plus one secondary.
-- **KPI row:** 3–4 tiles, never 6 equal ones. Each tile: label (14 px, muted) → value (30–36 px, semibold, tabular numbers) → a change or context line (▲ 8% vs last month) or a sparkline. Put the number that needs action first, or mark it with a status badge.
+- **KPI row:** 3–4 tiles, never 6 equal ones. Each tile: label (14 px, muted) → value (28–36 px, **regular or medium weight**, tabular numbers: size carries the emphasis, not weight) → a change or context line (▲ 8% vs last month) or a sparkline. Put the number that needs action first, or mark it with a short status in text and a small icon.
 - **Body:** main column (2/3) with the work list or the chart; side column (1/3) with the queue, alerts or activity. Every card earns its place by answering a question the user has.
 - **States:** empty cards show what will appear and the first action; errors are an inline alert inside the card, never a full red block.
 
 ## 3. List or table page
 - Header (title + count + primary action) → a toolbar (search, 2–3 filters as dropdowns, view options, bulk actions when rows are selected) → the table in one card → pagination or infinite load.
-- Rows 48–56 px with the first column carrying a primary line and a muted secondary line; numbers right-aligned with tabular figures; status as a tinted badge with a dot; row actions in a trailing menu; sticky header when the list scrolls.
+- Rows 48–56 px with the first column carrying a primary line and a muted secondary line; numbers right-aligned with tabular figures; status as plain text with a small icon or dot, colour only for the states that need attention (no wall of coloured pills); row actions in a trailing menu; sticky header when the list scrolls.
 - Phones: rows become cards with the 2–3 fields that matter.
 
 ## 4. Detail page

@@ -38,8 +38,10 @@ Contrast (by the script), visible focus, target sizes, labels, headings and land
    - `grep -nE '#[0-9a-fA-F]{3,8}\b|rgb\(' docs/delivery/mockups/*.html` outside the `:root` block (raw values)
    - every mockup HTML has its `.png` and `.mobile.png`, every `*-default.html` also has its `.dark.png`, and every PNG is newer than its HTML
    - `bash .claude/skills/build-design-system/scripts/check-assets.sh` (logo, icons and illustrations: SVG hygiene, reduced motion, size budgets)
+   - `bash .claude/skills/build-design-system/scripts/check-ui.sh <mockup.html>` on every key screen (the render-time "AI look" and readability lint): an unexplained finding lowers the check it touches
+   - `bash .claude/skills/define-brand/scripts/check-logo.sh <final-mark.svg>` on the chosen and candidate marks: a FAIL is P2
    - the logo board (`bash .claude/skills/define-brand/scripts/logo-board.sh` on the logo concepts): score each mark against LOGO_AND_ICONS §2a; any "basic" tell, a mark that fails at 16 px or in one colour, or a score under 22/30 is P2
-3. Look at the PNGs (read the images); compare them with the specs and with each other for consistency. Check every key screen against the UI_QUALITY_BAR §6 craft rules, and look at it next to its anchor reference captures (`.claude/delivery/design-refs/`; capture them yourself with `render-png.sh <url>` if missing): a screen that reads as a wireframe beside them is P2 however high its score.
+3. Look at the PNGs (read the images, each once); compare them with the specs and with each other for consistency. Run the UI_QUALITY_BAR §2 **vetoes** and the §3 **three-second test** on each key screen first; a vetoed screen is `CHANGES` whatever else it scores, and a screen at 12 of 20 or below gets "Redo" as its first finding. For brand directions, apply the **difference test** (BRAND_DIRECTIONS_TEMPLATE): two directions that share more than one of skeleton, type, colour and hero visual are P2. Check every key screen against the UI_QUALITY_BAR §6 craft rules, and look at it next to its anchor reference captures (`.claude/delivery/design-refs/`; capture them yourself with `render-png.sh <url>` if missing): a screen that reads as a wireframe beside them is P2 however high its score.
 4. Apply `build-design-system/references/DESIGN_QA.md` §A. Consolidate findings by root cause.
 
 ## Skills & Resources
@@ -63,7 +65,7 @@ APPROVE only with no P1 or P2 findings. P1 = an accessibility failure (including
 You never contact another agent directly. Put questions, requests and handoffs in `MESSAGES:` and reply to `INBOX:` items in `ANSWERS:`. The orchestrator relays them (`.claude/skills/deliver/references/collaboration.md`).
 
 ## Reporting Format
-`VERDICT: APPROVE | CHANGES`, then findings `[P1|P2|P3] <file or screen · state> — <gap> — <required outcome>`, the script outputs, then the return block from `.claude/skills/deliver/references/briefs.md`.
+`VERDICT: APPROVE | CHANGES`, then findings `[P1|P2|P3] <file or screen · state> — <gap> — <required outcome>`, the script outputs, one closing `Keep: <what works and must survive the fixes>` line, then the return block from `.claude/skills/deliver/references/briefs.md`.
 
 ## Best Practices
 - Review the structure before the pixels: a missing flow costs more than a wrong shade.
@@ -73,3 +75,4 @@ You never contact another agent directly. Put questions, requests and handoffs i
 - Edit any file, or propose a new direction of your own.
 - Approve with a failing contrast check or a missing render.
 - Ask the human anything; brand choices go to the gate through the orchestrator.
+- Ask for the designer's reasoning or earlier scores: you judge the render and the evidence only (a blind review; the brief withholds both).

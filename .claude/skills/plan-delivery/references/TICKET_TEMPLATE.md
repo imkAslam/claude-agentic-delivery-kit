@@ -10,6 +10,7 @@ acceptance: [AC-…]            test_cases: [TC-…]            contracts: [<ope
 owned_paths: ["<subset of project.json roles.<role>.paths>"]
 mockups: [docs/delivery/mockups/<screen>-*.png]                (UI tickets)
 components: [<DESIGN.md › Components components used>]                  (UI tickets)
+read_only: [PRD §6 AC-…, <contract file>#<operationId>, DATA-MODEL §<table>, CODEMAP <module>]   (exactly what the engineer reads; the brief turns them into line ranges)
 
 ## Goal
 One or two sentences: the user-visible outcome of the whole capability.
@@ -57,12 +58,14 @@ found_in: <ms-n integration | mbr:ms-n | QA TC-… | acceptance | quality-securi
 **Severity:** **P1** blocks a journey, loses or corrupts data, or is a security flaw (fix before the next gate). **P2** a broken AC with a workaround (fix in the current or next milestone). **P3** cosmetic or minor (scheduled).
 
 ## Sizing
-| Size | Effort | Typical content | Use for |
-|---|---|---|---|
-| **S** | ≤ 1 day | 1–2 operations or one screen state | Bugs, chores, a small change to an existing capability |
-| **M** | 1–2 days | 3–5 operations, or 2–4 screens of one flow | **The default** for features |
-| **L** | 2–4 days | 6–8 operations, or 5–6 screens of one module | A whole module capability (needs the checklist) |
-| XL | > 4 days | | **Never.** Split by capability |
+| Size | Typical content | Use for |
+|---|---|---|
+| **S** | 1–2 operations or one screen state | Bugs, chores, a small change to an existing capability |
+| **M** | 3–5 operations, or 2–4 screens of one flow | **The default** for features |
+| **L** | 6–8 operations, or 5–6 screens of one module, at most ~15 AC | A whole module capability (needs the checklist) |
+| XL | more than 8 operations, 6 screens, 15 AC or one module | **Never.** Split by capability |
+
+Sizes measure content, never time: no days, hours or dates in a ticket or the plan.
 
 Slice **by capability, vertically within one role**, never by layer. A backend ticket includes its migrations, repository, service, handlers and tests; a frontend ticket includes its screens, state, API use and tests.
 

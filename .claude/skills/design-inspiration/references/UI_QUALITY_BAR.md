@@ -20,12 +20,16 @@ Used by the uiux-agent (self-check), the design-reviewer (designs), and design Q
 - **Component:** at least **16 of 20**, with no check at 0. Checks 6 and 10 must be 2 for interactive components.
 - **Key screen:** at least **16 of 20**, with no check at 0. It also meets every craft rule in §6, and next to its two anchor reference captures (DESIGN_RESEARCH §1) it reads as finished product design, not a wireframe: the reviewer says why in one line.
 - Below the bar is `CHANGES` (P2; P1 when check 10 fails or contrast fails). The finding names the check, the place and the fix ("Check 1: card padding is 12 px top and 20 px sides; use space.4 on all sides").
+- **Vetoes (key screens).** Any one of these caps the screen at 14 of 20 and makes it `CHANGES`, whatever the other checks score: real text is unreadable at the target size; the hero is still placeholder art; **swap the product name for an unrelated product and the first screen still works** (nothing on it is specific to this product); after 3 seconds you cannot name the main subject or find the primary action.
+- **Redo, don't patch.** A key screen at 12 of 20 or below gets "Redo: <the one structural problem>" as its first finding, not a list of small fixes.
+- **Keep.** Every review ends with one `Keep:` line naming what works and must survive the fixes, so a correction round does not flatten it.
+- **`check-ui.sh` first.** The render-time lint (`build-design-system/scripts/check-ui.sh`) runs before any human-style review; each finding is fixed or explained in EVIDENCE, and an unexplained one lowers the check it touches.
 
 ## 3. How to check
 0. **Polish pass (the designer, before asking for review):** render the screen, read the PNG next to its anchor references, write down the three biggest gaps (hierarchy, spacing, density, colour, content), fix them, and render again. Repeat once if a gap remains.
 1. **Look at it rendered,** never only at code: the mockup PNG, or the component on the dev-only gallery page in every state, at desktop and mobile width, in light and in dark.
 2. Compare with the library's own documentation for that component and the matching `COMPONENTS_*.md` entry.
-3. Squint test: the primary action and the main content should still stand out when the screen is blurred.
+3. Squint test: the primary action and the main content should still stand out when the screen is blurred. **Three-second test:** look at the first screen shrunk to 480 px wide (phone: 180 px) for 3 seconds, then at the same with the text blocked out; write "looks like <year> <kind of product>" and "first thing seen". If the answer is not this product and its main action, check 2 or 3 fails.
 4. Stress it: the longest realistic text, no data, 1 item, 1,000 items, an error, a slow network.
 5. Tab through it with the keyboard.
 6. Walk the UX laws in DESIGN_GUIDELINES.md (choice overload, short forms, figure-ground, closure, connectedness, banner blindness). A breach lowers the check it touches, usually 3, 7 or 9.
@@ -50,6 +54,14 @@ Adapted from the MIT-licensed `frontend-ui-engineering` skill (addyosmani/agent-
 | Oversized padding everywhere | Flattens the hierarchy | The spacing scale (check 1) |
 | Shadow-heavy cards | Slows low-end devices and competes with content | Shadows only where the design system specifies them |
 | Glass or soft effects as decoration | Unreadable text, slow pages, a trend with no reason | Only where the chosen direction's visual style puts them (define-brand → VISUAL_STYLES.md), within its guardrails |
+| Box inside a box (`boxedGroups`) | Every group bordered inside a bordered card: the screen reads as a form of boxes | Group with spacing and one divider; one level of container |
+| A wall of filled cards on a grey canvas (`filledCardWall`) | Four or more white cards on tinted grey: the dashboard template | Fewer containers; let sections sit on the page background |
+| Coloured status pills everywhere (`aiStatusSlop`) | Every row shouts; colour stops meaning anything | Status as text with a small icon or dot; colour only for the states that need attention |
+| Heavy display numbers (`heavyDisplayNum`, `heavyWeightOveruse`) | Several 24 px+ numbers at 600–700 weight, or most body text bold: no hierarchy left | Large numbers in regular or medium weight with tabular figures; bold only for the one thing that matters |
+| Coloured circles behind icons (`decoIconCircles`) | Decoration that adds nothing and repeats on every card | The icon alone, at the text colour, or no icon |
+| Chunky sliders and progress bars (`chunkySliders`) | Tracks thicker than 6 px look like toys | A 2–4 px track |
+
+The names in brackets are the rules `check-ui.sh` reports. Rules adapted from oil-oil/oil-ui (MIT; NOTICE.md).
 
 ## 6. Craft rules (measured on the render; each failure is a check-1, 2 or 3 deduction)
 1. The screen starts from a PAGE_LAYOUTS.md composition, and mockups are built from `mockup-kit.css` (no hand-rolled base styles).
@@ -60,5 +72,5 @@ Adapted from the MIT-licensed `frontend-ui-engineering` skill (addyosmani/agent-
 6. KPI tiles carry a label, a value and context (a change, a target or a status), and there are at most 4 in a row.
 7. The brand shows beyond the primary button: the selected navigation item, highlights and empty-state icons use the brand tints (60-30-10).
 8. Empty, loading and error states sit inside their card in the same visual language; never a full-bleed red block.
-9. Real content with realistic lengths; no placeholder text, "Item 1" or empty boxes; the fold is used (no half-empty screen with a lone card).
+9. Real content with realistic lengths; no placeholder text, "Item 1" or empty boxes; the fold is used (no half-empty screen with a lone card). **Sample data looks real:** uneven numbers (1,238 users, +1.83%, never 1,000 or 50%), varied timestamps ("just now", "yesterday 16:12", "14 Mar"), names of different lengths and origins, and one shared made-up scenario across all the mockups of a product, so the same customer and order appear on the list, the detail and the email.
 10. Navigation fits the product: a sidebar once there are more than 5 sections; the theme switch lives in the account menu.

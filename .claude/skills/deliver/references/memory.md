@@ -30,20 +30,21 @@ The kit does **not** rely on Claude Code's personal auto memory for project fact
 - Before a step that spans many agent calls (a build fork, a long correction loop), write one checkpoint: `delivery-state.sh note "checkpoint: <step> — done: <ids>; next: <ids>"`. `summary` shows the last note, so a resumed session knows where inside the step it was.
 
 ## 5. Compaction and new sessions
-1. Claude Code compacts the orchestrator's conversation automatically when it fills up. The human can also run `/compact` (the orchestrator can't run it itself); the gate summary suggests it after each decision, which is the cheapest moment.
-2. The SessionStart hook (`startup|resume|compact`) prints the run summary, the last checkpoint, the coding status and the lessons count.
+1. At each gate and milestone end the orchestrator suggests **`/clear` then `/deliver resume`**: a fresh session is the cheapest one, because nothing the run needs lives only in the conversation. Inside a long step, Claude Code compacts automatically, and the human can run `/compact` (the orchestrator can't run either itself).
+2. The SessionStart hook (`startup|resume|clear|compact`) prints a short digest: where the run is and what it waits on (from the progress board), the run summary, the last checkpoint, the coding status, the lessons count and whether `docs/CODEMAP.md` is stale.
 3. The orchestrator re-reads **only** the current step in [workflow.md](workflow.md) and continues. Approved gates are never redone.
 
 ## 6. Continuing agents, and when that fails
 - Before a correction round, `delivery-state.sh usage context <key>` decides. `continue`: continue the same agent (`agent get <key>` → SendMessage), so it doesn't re-read everything. `fresh` (its context is above `DELIVERY_FRESH_CONTEXT`): start a fresh agent with the handover below, because each call of a big agent re-reads all of it ([cost.md](cost.md) §3 rule 5). Short questions always continue.
-- **Handover and fallback:** an agent id from an earlier session, or one whose context was itself compacted away, may not be reachable. If SendMessage fails, the agent no longer knows the task, or `usage context` says `fresh`, start a fresh agent of the same type with the **original brief (same `BRANCH:`) + its last return block + the open findings + `git diff --stat <base>...<branch>`**, after `delivery-state.sh branch handover <id>` frees the ticket branch (it refuses when the old worktree has uncommitted work: then continue the old agent), then `agent set <key> <new-id>`. Nothing is lost: the work is committed on the branch.
+- **Handover and fallback:** an agent id from an earlier session, or one whose context was itself compacted away, may not be reachable. If SendMessage fails, the agent no longer knows the task, or `usage context` says `fresh`, start a fresh agent of the same type with the **original brief (same `BRANCH:`) + its last return block + the open findings + `git diff --stat <base>...<branch>`**, framed as a `HANDOVER:` block (cost.md §3 rule 5), after `delivery-state.sh branch handover <id>` frees the ticket branch (it refuses when the old worktree has uncommitted work: then continue the old agent), then `agent set <key> <new-id>`. Nothing is lost: the work is committed on the branch.
 - Don't continue one agent forever. After 3 correction rounds or a changed ticket scope, start fresh with a clean brief.
 
 ## 7. Lessons log: learning across tickets
 `docs/delivery/LESSONS.md` (owner: orchestrator) stops the team repeating the same mistake.
 - **When to add:** a reviewer finding of the same kind appears in **2 or more tickets**; a P1/CRITICAL finding; a triage root cause; an environment gotcha that cost an attempt. Agents can propose one with the optional `LESSON:` line of the return block.
-- **Format:** one line, `- [<role>|all] <rule, phrased as what to do> (from <ticket/finding ids>, <date>)`. Example: `- [backend] Check tenant ownership in the service layer for every by-id read (T-014 P1, T-019 P2, 2026-03-04)`.
-- **Use:** each build or review brief carries `LESSONS:` with at most 5 lines for that role (grep, never the whole file).
+- **Format:** one line, `- [<role>|all][<type>] <rule, phrased as what to do> (from <ticket/finding ids>, <date>)`, where type is `bugfix`, `decision`, `discovery` or `change`. Example: `- [backend][bugfix] Check tenant ownership in the service layer for every by-id read (T-014 P1, T-019 P2, 2026-03-04)`. The tags make the file an index: one line is about 40 tokens, and a brief takes only the lines it needs.
+- **Use:** each build or review brief carries `LESSONS:` with at most 5 lines for that role: `grep -E '^- \[(<role>|all)\]' docs/delivery/LESSONS.md | head -5`, never the whole file.
+- **Promote what repeats:** a lesson that recurs after it was written becomes an improvement-report suggestion (§8) to turn it into a check (a lint rule, a script or a hook): a rule written twice is better enforced than read.
 - **Keep it short:** at most 30 active lines. At each milestone close, merge duplicates, move lines that became a checklist item or rule to `## Retired`, and keep the reason.
 - Lessons are technical guidance, never business decisions, never secrets.
 

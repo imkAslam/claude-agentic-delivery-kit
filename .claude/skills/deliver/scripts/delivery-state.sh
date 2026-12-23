@@ -17,7 +17,11 @@ cd "$ROOT"
 STATE=".claude/delivery/state.json"
 EXAMPLE=".claude/skills/deliver/references/state.example.json"
 LOG="docs/delivery/GATE-LOG.md"
-MAX="${DELIVERY_MAX_ROUNDS:-3}"
+PLAN="docs/delivery/PLAN.md"
+PROGRESS_BEGIN="<!-- progress:begin -->"
+PROGRESS_END="<!-- progress:end -->"
+MAX="${DELIVERY_MAX_ROUNDS:-2}"            # review rounds per loop
+ATTEMPTS="${DELIVERY_MAX_ATTEMPTS:-3}"     # engineer attempts per ticket
 LANES="adopt understand plan build verify release done"
 TICKET_STATUSES="backlog ready in_progress in_review changes_requested approved done verified reopened blocked cancelled"
 TICKET_TYPES="feature chore spike bug"
@@ -45,8 +49,15 @@ die() { echo "delivery-state: $*" >&2; exit 1; }
 need_state() { [ -f "$STATE" ] || die "no run state; run: delivery-state.sh init"; }
 in_list() { local x="$1"; shift; for i in $*; do [ "$i" = "$x" ] && return 0; done; return 1; }
 
+sha_stdin() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}'; else shasum -a 256 | awk '{print $1}'; fi; }
+# file_sha <file>: the sha256 a gate approval records. The generated progress block (PLAN.md) is left out,
+# so re-rendering progress never invalidates an approved package.
 file_sha() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi
+  if grep -qF "$PROGRESS_BEGIN" "$1" 2>/dev/null; then
+    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" 'index($0, b) == 1 {skip = 1} !skip {print} index($0, e) == 1 {skip = 0}' "$1" | sha_stdin
+  else
+    sha_stdin < "$1"
+  fi
 }
 
 rel() { local p="$1"; p="${p#"$ROOT"/}"; p="${p#./}"; printf '%s' "${p%/}"; }
@@ -74,6 +85,150 @@ hash_paths() {
     fi
   done
   printf '%s' "$lines" | jq -Rn '[inputs | select(length > 0) | split("\t") | {(.[0]): .[1]}] | add // {}'
+}
+
+# ---- Progress board: the generated block at the top of docs/delivery/PLAN.md ---------------------------------------
+# One writer (this script), regenerated from the state after every change, so the plan never drifts from the run.
+# Step order mirrors references/workflow.md. Each step: [id, plain label, gate key (gates only)].
+PROGRESS_LANES='{
+  "understand": {"name": "Understand and agree", "steps": [["intake", "Read the client evidence"], ["intake-gate", "Intake gate", "intake"], ["research", "Research comparable products"], ["ba", "Business analysis"], ["discovery", "PRD, architecture and visual directions"], ["g1", "G1: PRD, architecture, tech stack and visual direction", "g1"]]},
+  "plan": {"name": "Plan and design", "steps": [["boundaries", "Roles, folders and commands"], ["design-fork", "Data model, API, screens, test cases and operations"], ["design-join", "Align the designs"], ["prd-sync", "Bring the PRD diagrams up to date"], ["planning", "Milestones and tickets"], ["docs-plan", "Feature list and database document"], ["g2", "G2: approval to start coding", "g2"]]},
+  "build": {"name": "Build and review", "steps": [["foundation", "Foundation tickets"], ["dispatch", "Start every ready ticket"], ["build-fork", "Build and review the tickets"], ["integrate", "Merge and test the milestone"], ["mbr", "Milestone review", "mbr"]]},
+  "verify": {"name": "Verify and accept", "steps": [["release-branch", "Freeze the release candidate"], ["verify-fork", "Tests, performance and security checks"], ["evidence-policy", "Check the evidence is complete"], ["acceptance", "Client acceptance", "acceptance"]]},
+  "release": {"name": "Release and operate", "steps": [["release-prep", "Prepare the release"], ["g3", "G3: approve the release", "g3"], ["deploy", "Deploy through CI"], ["smoke", "Check production works"], ["handoff", "Hand over to operations"], ["ops_ack", "Operations confirm receipt", "ops_ack"]]},
+  "adopt": {"name": "Adopt the existing code", "steps": [["detect", "Detect the repository"], ["map", "Map the architecture as built"], ["as-built-fork", "Document the system as built"], ["baseline-checks", "Run the baseline checks"], ["as-built-docs", "Write the living documents"], ["as-built-review", "Review the documents"], ["baseline", "Baseline approval", "baseline"]]}
+}'
+
+# progress_render: prints the whole block, markers included
+progress_render() {
+  jq -r --argjson L "$PROGRESS_LANES" --argjson U "$(usage_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
+    def words: {in_progress: "in progress", in_review: "in review", changes_requested: "changes requested", blocked: "BLOCKED"}[.] // .;
+    def num: (ltrimstr("T-") | ltrimstr("ms-") | tonumber? // 0);
+    def day: if . then .[0:10] else "" end;
+    def gate($k; $g): ($g[$k].status // "pending") as $s
+      | if $s == "approved" then "approved \($g[$k].ts | day)" elif $s == "invalidated" then "needs approval again (change request open)"
+        elif $s == "rejected" then "on hold (\($g[$k].decision // "rejected"))" else "waiting" end;
+    def human: if . >= 1000000 then "\((. / 100000 | floor) / 10)M" elif . >= 1000 then "\((. / 100 | floor) / 10)k" else tostring end;
+    . as $s | ($s.mode // "new") as $mode | $s.gates as $g | ($s.tickets // {}) as $t | ($s.agents // {}) as $ag
+    | (if $mode == "adopt" then ["adopt", "build", "verify", "release"] else ["understand", "plan", "build", "verify", "release"] end) as $order
+    # an adopt run does its increment discovery and planning inside the build lane of this board
+    | (if $mode == "adopt" and ($s.lane | IN("understand", "plan")) then "build" else $s.lane end) as $lane
+    | (if $lane == "done" then ($order | length) else ($order | index($lane) // 0) end) as $li
+    | ([$t | to_entries[] | .value.milestone] + [$s.milestone] | map(select(. != null)) | unique | sort_by(num)) as $mss
+    | ($L[$lane].steps // [] | map(.[0]) | index($s.step)) as $si
+    | ([$t[] | select(.status | IN("in_progress", "in_review", "changes_requested", "reopened"))] | length) as $active
+    | ([($s.messages // [])[] | select(.status == "open" and .blocking)] | length) as $blocking
+    | def stepline($st; $state; $gk):
+        (if ($st | length) > 2 then "⏸ " else "" end) as $pause
+        | (if ($st | length) > 2 then (gate($gk; $g)) as $gs | ($gs | startswith("approved")) as $ok
+             | "- [\(if $ok then "x" else " " end)] \(if $state == "now" and ($ok | not) then "▶ " else "" end)\($pause)\($st[1]) — \($gs)"
+           else "- [\(if $state == "done" then "x" else " " end)] \(if $state == "now" then "▶ " else "" end)\($st[1])" end);
+      def tline($k; $v; $ind):
+        ($v.status | IN("done", "verified", "cancelled")) as $closed
+        | ($v.checklist // []) as $c
+        | "\($ind)- [\(if $closed then "x" else " " end)] "
+          + (if $v.status == "cancelled" then "~~\($k) · \($v.title)~~ — cancelled"
+             else "\($k) · \(if ($v.type // "") == "bug" then "bug \($v.severity // "") · " else "" end)\($v.role) · \($v.title) — **\($v.status | words)**"
+               + (if ($c | length) > 0 then " · checklist \([$c[] | select(.done)] | length)/\($c | length)" else "" end)
+               + (if ($v.attempts // 0) > 1 then " · attempt \($v.attempts)" else "" end)
+               + (if $closed or ($v.status | IN("ready", "backlog")) then ""
+                  else (($ag["ticket:" + $k] // "") as $a | if $a != "" then " · agent \($a[0:8])" else "" end)
+                       + " · since \(($v.history // [])[-1].ts // "" | .[0:16] | sub("T"; " "))" end) end);
+    $b,
+    "## Progress",
+    "",
+    "_Generated from the run state by `delivery-state.sh progress` after every change. Do not edit this block by hand._",
+    "",
+    (if $lane == "done" then "**Done:** the run is complete and handed over."
+     else "**Now:** \($L[$lane].name // $lane) › \((($L[$lane].steps // [])[$si // -1] // [null, $s.step])[1])"
+       + (if $lane == "build" and $s.milestone then " (\($s.milestone))" else "" end) end),
+    "**Waiting on:** " + (if $lane == "done" then "nothing"
+      elif (($L[$lane].steps // [])[$si // -1] // []) | length > 2 then "your decision at the gate"
+      elif $blocking > 0 then "\($blocking) blocking question\(if $blocking > 1 then "s" else "" end) between agents"
+      elif $active > 0 then "\($active) ticket\(if $active > 1 then "s" else "" end) being built or reviewed"
+      else "the orchestrator" end),
+    "",
+    "### Run",
+    ( range(0; $order | length) as $i | $order[$i] as $ln | $L[$ln] as $lane_def
+      | (if $i < $li then "done" elif $i == $li then "now" else "todo" end) as $ls
+      | "- [\(if $ls == "done" then "x" else " " end)] **\($lane_def.name)**\(if $ls == "now" then " ◀ current" else "" end)",
+        ( if $ln == "build" then
+            ( $mss[] as $m | ("mbr:" + $m) as $gk
+              | ([$t[] | select(.milestone == $m and .status != "cancelled")]) as $mt
+              | ([$mt[] | select(.status | IN("done", "verified"))] | length) as $md
+              | (($g[$gk].status // "") == "approved") as $ok
+              | "  - [\(if $ok then "x" else " " end)] \(if $ls == "now" and $s.milestone == $m and ($ok | not) then "▶ " else "" end)\($m) — \($md)/\($mt | length) tickets done · ⏸ review \(gate($gk; $g))",
+                ( if $ls == "now" and $s.milestone == $m then
+                    ($lane_def.steps | map(.[0]) | index($s.step)) as $mi
+                    | range(0; $lane_def.steps | length) as $j | $lane_def.steps[$j] as $st
+                    | "    " + stepline($st; (if $mi == null then "todo" elif $j < $mi then "done" elif $j == $mi then "now" else "todo" end);
+                                        (if ($st | length) > 2 then $gk else "" end))
+                  else empty end) ),
+            ( if $ls == "now" and ($s.step | IN("dispatch", "build-fork", "integrate", "mbr", "foundation") | not) then "  - [ ] ▶ \($s.step)" else empty end ),
+            ( if ($mss | length) == 0 then "  - [ ] milestones are planned in Plan and design" else empty end )
+          else
+            ( ($lane_def.steps | map(.[0]) | index($s.step)) as $ci
+              | ( range(0; $lane_def.steps | length) as $j | $lane_def.steps[$j] as $st
+                  | "  " + stepline($st; (if $ls == "done" then "done" elif $ls == "todo" then "todo" elif $ci == null then "todo"
+                                          elif $j < $ci then "done" elif $j == $ci then "now" else "todo" end); ($st[2] // "")) ),
+                ( if $ls == "now" and $ci == null then "  - [ ] ▶ \($s.step)" else empty end ) )
+          end ) ),
+    "",
+    "### Tickets",
+    ( if ($t | length) == 0 then "No tickets yet: they are written at the planning step."
+      else
+        ([$t[] | select(.status != "cancelled")] | length) as $n
+        | ([$t[] | select(.status | IN("done", "verified"))] | length) as $done
+        | ([$t[] | select((.type // "") == "bug" and ((.status | IN("done", "verified", "cancelled")) | not))]) as $ob
+        | "\($done) of \($n) done · "
+          + ([$t | to_entries | group_by(.value.status)[] | select(.[0].value.status | IN("done", "verified", "cancelled") | not) | "\(.[0].value.status | words) \(length)"] | join(" · "))
+          + (if ($ob | length) > 0 then " · open bugs \($ob | length)" else "" end)
+          + (if $blocking > 0 then " · blocking questions \($blocking)" else "" end)
+      end ),
+    ( $mss[] as $m
+      | [$t | to_entries[] | select(.value.milestone == $m)] as $mt
+      | select(($mt | length) > 0)
+      | "",
+        "#### \($m) — \([$mt[] | select(.value.status | IN("done", "verified"))] | length)/\([$mt[] | select(.value.status != "cancelled")] | length) done",
+        ( $mt | sort_by(.key | num)[] | select((.value.bug_of // null) == null or ($t[.value.bug_of] // null) == null) as $x
+          | tline($x.key; $x.value; ""),
+            ( ($x.value.bugs // [])[] as $bk | select($t[$bk]) | tline($bk; $t[$bk]; "  ") ) ) ),
+    (([$U.entries[]? | .input + .cache_write + .cache_read + .output] | add // 0) as $tok
+      | if $tok > 0 then "", "_Tokens used so far: \($tok | human) (reported by the provider)._" else empty end),
+    $e' "$STATE"
+}
+
+# progress_write [--check]: replaces the block in PLAN.md (creating the file or the block if needed).
+# --check exits 1 when the file does not hold what the state renders. Writing never fails the caller.
+progress_write() {
+  local mode="${1:-}" block tmp lock=".claude/delivery/progress.lock" n=0
+  block=$(progress_render) || return 1
+  if [ "$mode" = "--check" ]; then
+    [ -f "$PLAN" ] || { echo "progress: $PLAN does not exist"; return 1; }
+    local have; have=$(awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" 'index($0, b) == 1 {on = 1} on {print} index($0, e) == 1 {on = 0}' "$PLAN")
+    if [ "$have" = "$block" ]; then echo "progress: up to date"; return 0; fi
+    echo "progress: out of date (run: delivery-state.sh progress)"; return 1
+  fi
+  while ! mkdir "$lock" 2>/dev/null; do n=$((n + 1)); [ "$n" -lt 30 ] || return 0; sleep 0.1; done
+  mkdir -p "$(dirname "$PLAN")"
+  tmp=$(mktemp "${PLAN}.XXXXXX")
+  if [ -f "$PLAN" ] && grep -qF "$PROGRESS_BEGIN" "$PLAN"; then
+    BLOCK="$block" awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" \
+      'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$PLAN" > "$tmp"
+  elif [ -f "$PLAN" ]; then
+    { printf '%s\n\n' "$block"; cat "$PLAN"; } > "$tmp"
+  else
+    printf '%s\n' "$block" > "$tmp"
+  fi
+  mv "$tmp" "$PLAN"
+  rmdir "$lock" 2>/dev/null || true
+}
+
+# progress_auto: after a state change, keep the board current. Off with DELIVERY_PROGRESS=off.
+progress_auto() {
+  [ "${DELIVERY_PROGRESS:-on}" != "off" ] || return 0
+  [ -f "$STATE" ] || return 0
+  progress_write >/dev/null 2>&1 || true
 }
 
 # ---- Usage ledger: .claude/delivery/usage.json -------------------------------------------------------------------
@@ -186,6 +341,7 @@ delivery-state.sh <command> [args]
   cr-close <CR-id>
   ticket add <id> <role> <milestone> "<title>" [dep1,dep2] [--type feature|chore|spike|bug] [--size S|M|L] [--paths <glob,glob>]
              [--status ready|backlog] [--of <original-id>|none] [--severity P1|P2|P3] [--found-in "<where>"]
+             [--checklist "<item>|<item>|..."]
                                                a bug needs --of and --severity; it is linked both ways
   ticket status <id> <status> [--note "<text>"] [--force "<reason>"]
                                                validated transition, recorded in the ticket's history
@@ -193,7 +349,12 @@ delivery-state.sh <command> [args]
                                                approved done verified reopened blocked cancelled
   ticket show <id>                             fields, links (bug of / bugs) and the status history
   ticket attempt <id>                          increment attempts (exit 3 + CAP_REACHED at the cap)
-  ticket set <id> <branch|tracker_ref|title|size> <value>
+  ticket set <id> <branch|tracker_ref|title|size|checklist> <value>
+                                               checklist: "<item>|<item>" replaces the items (unchanged items keep their tick)
+  ticket tick <id> <n>[,<n>...] [--undo]       tick checklist items (from the engineer's CHECKLIST line); shows n/total
+  progress [--check|--print]                   rewrite the progress board at the top of docs/delivery/PLAN.md (done
+                                               automatically after every change; DELIVERY_PROGRESS=off turns that off);
+                                               --check exits 1 when the board is out of date; --print shows it only
   branch milestone <ms-n>                      create develop from the default branch if missing; refuse while the previous
                                                milestone is not merged into develop; create ms-<n>/integration from develop
   branch ticket <id> [--base <branch>]         name, create and record the ticket branch: feature|chore|spike|bugfix/<id>-<slug>
@@ -264,7 +425,7 @@ case "$cmd" in
       (([.tickets | to_entries[] | select(.value.status | IN("in_progress", "in_review", "changes_requested", "reopened", "blocked")) | "\(.key)[\(.value.role)]:\(.value.status)"]) as $a | if ($a | length) > 0 then "Active/blocked: " + ($a | join(", ")) else empty end),
       (([.change_requests[] | select(.status == "open") | "\(.id)(\(.gate))"]) as $c | if ($c | length) > 0 then "Open CRs: " + ($c | join(", ")) else empty end),
       (if (.failures | length) > 0 then "Last failure: \(.failures[-1].ticket) [\(.failures[-1].role)] -> \(.failures[-1].report)" else empty end),
-      (([(.messages // [])[] | select(.status == "open")]) as $m | if ($m | length) > 0 then "Open messages: \($m | length)" + (if ([$m[] | select(.blocking)] | length) > 0 then " (\([$m[] | select(.blocking)] | length) blocking)" else "" end) else empty end),
+      (([(.messages // [])[] | select(.status == "open")]) as $m | if ($m | length) > 0 then "Open messages: \([$m[] | select(.blocking)] | length) blocking, \([$m[] | select(.blocking | not)] | length) other" else empty end),
       (if (.rounds | length) > 0 then "Rounds: " + ([.rounds | to_entries[] | "\(.key)=\(.value)/\($max)"] | join("  ")) else empty end),
       (if ((.notes // []) | length) > 0 then "Last note: \(.notes[-1].text)" else empty end),
       (($U.entries // []) as $e | if ($e | length) > 0 then "Usage: \([$e[] | .input + .cache_write + .cache_read + .output] | add) tokens, provider-reported (\([$U.sources[]? | select(.kind == "session")] | length) main sessions, \([$U.sources[]? | select(.kind == "subagent")] | length) agent runs)" else empty end),
@@ -274,7 +435,12 @@ case "$cmd" in
   set-step)
     need_state; [ $# -eq 2 ] || die "usage: set-step <lane> <step>"
     in_list "$1" $LANES || die "unknown lane: $1"
-    upd '.lane = $l | .step = $s' --arg l "$1" --arg s "$2"
+    # moving on closes the open non-blocking info messages: they were read in the step they belonged to
+    closed=$(jq '[(.messages // [])[] | select(.status == "open" and (.blocking | not) and .type == "info")] | length' "$STATE")
+    upd '.lane = $l | .step = $s
+         | .messages = ((.messages // []) | map(if .status == "open" and (.blocking | not) and .type == "info" then .status = "closed" else . end))' \
+      --arg l "$1" --arg s "$2"
+    [ "$closed" -eq 0 ] || echo "closed $closed non-blocking info message(s) from the previous step"
     ;;
   milestone)
     need_state; [ $# -eq 1 ] || die "usage: milestone <ms-n>"
@@ -287,7 +453,7 @@ case "$cmd" in
     need_state; [ $# -eq 1 ] || die "usage: round <loop-id>"
     upd '.rounds[$k] = ((.rounds[$k] // 0) + 1)' --arg k "$1"
     n=$(jq -r --arg k "$1" '.rounds[$k]' "$STATE"); echo "$n"
-    if [ "$n" -ge "$MAX" ]; then echo "CAP_REACHED"; exit 3; fi
+    if [ "$n" -ge "$MAX" ]; then progress_auto; echo "CAP_REACHED"; exit 3; fi
     ;;
   round-reset)
     need_state; upd 'del(.rounds[$k])' --arg k "$1"
@@ -484,9 +650,9 @@ EOF
     need_state; sub="${1:-}"; shift || true
     case "$sub" in
       add)
-        [ $# -ge 4 ] || die "usage: ticket add <id> <role> <milestone> <title> [deps] [--type t] [--size S|M|L] [--status ready|backlog] [--of <id>|none] [--severity P1|P2|P3] [--found-in <where>] [--paths <glob,glob>]"
+        [ $# -ge 4 ] || die "usage: ticket add <id> <role> <milestone> <title> [deps] [--type t] [--size S|M|L] [--status ready|backlog] [--of <id>|none] [--severity P1|P2|P3] [--found-in <where>] [--paths <glob,glob>] [--checklist \"item|item\"]"
         id="$1" role="$2" ms="$3" title="$4"; shift 4
-        deps="" type="feature" size="" of="" sev="" found="" st="ready" paths=""
+        deps="" type="feature" size="" of="" sev="" found="" st="ready" paths="" checklist=""
         if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then deps="$1"; shift; fi
         while [ $# -gt 0 ]; do
           [ $# -ge 2 ] || die "option $1 needs a value"
@@ -498,6 +664,7 @@ EOF
             --found-in) found="$2" ;;
             --status) st="$2" ;;
             --paths) paths="$2" ;;
+            --checklist) checklist="$2" ;;
             *) die "unknown option: $1" ;;
           esac
           shift 2
@@ -518,13 +685,14 @@ EOF
         upd '.tickets[$i] = {title: $t, type: $ty, role: $r, milestone: $m, status: $st,
               size: (if $sz == "" then null else $sz end), attempts: 0,
               depends_on: ($d | split(",") | map(select(length > 0))), paths: ($p | split(",") | map(select(length > 0))), branch: null, tracker_ref: null,
+              checklist: ($cl | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0)) | map({item: ., done: false})),
               bug_of: (if $of == "" or $of == "none" then null else $of end),
               severity: (if $sev == "" then null else $sev end),
               found_in: (if $f == "" then null else $f end), bugs: [],
               history: [{from: null, to: $st, ts: $now, note: "created"}]}
             | if $of != "" and $of != "none" then .tickets[$of].bugs = ((.tickets[$of].bugs // []) + [$i]) else . end' \
           --arg i "$id" --arg r "$role" --arg m "$ms" --arg t "$title" --arg d "$deps" --arg ty "$type" \
-          --arg sz "$size" --arg of "$of" --arg sev "$sev" --arg f "$found" --arg st "$st" --arg p "$paths"
+          --arg sz "$size" --arg of "$of" --arg sev "$sev" --arg f "$found" --arg st "$st" --arg p "$paths" --arg cl "$checklist"
         ;;
       status)
         [ $# -ge 2 ] || die "usage: ticket status <id> <status> [--note \"<text>\"] [--force \"<reason>\"]"
@@ -560,6 +728,7 @@ EOF
             (if $t.branch then "branch: \($t.branch)  base: \($t.base // "-")" else empty end),
             (if ($t.type // "") == "bug" then "bug of: \($t.bug_of // "none")  severity: \($t.severity)  found in: \($t.found_in // "-")" else empty end),
             (if (($t.bugs // []) | length) > 0 then "bugs: " + ($t.bugs | join(", ")) else empty end),
+            (if (($t.checklist // []) | length) > 0 then "checklist: \([$t.checklist[] | select(.done)] | length)/\($t.checklist | length)", ($t.checklist | to_entries[] | "  \(.key + 1). [\(if .value.done then "x" else " " end)] \(.value.item)") else empty end),
             "history:",
             (($t.history // [])[] | "  \(.ts)  \(.from // "new") -> \(.to)" + (if .note then "  (\(.note))" else "" end) + (if .forced then "  [forced: \(.forced)]" else "" end))' "$STATE"
         ;;
@@ -567,15 +736,37 @@ EOF
         [ $# -eq 1 ] || die "usage: ticket attempt <id>"
         upd '.tickets[$i].attempts = ((.tickets[$i].attempts // 0) + 1)' --arg i "$1"
         n=$(jq -r --arg i "$1" '.tickets[$i].attempts' "$STATE"); echo "$n"
-        if [ "$n" -ge "$MAX" ]; then echo "CAP_REACHED"; exit 3; fi
+        if [ "$n" -ge "$ATTEMPTS" ]; then progress_auto; echo "CAP_REACHED"; exit 3; fi
         ;;
       set)
         [ $# -eq 3 ] || die "usage: ticket set <id> <field> <value>"
-        in_list "$2" "branch tracker_ref title size" || die "field must be branch, tracker_ref, title or size"
+        in_list "$2" "branch tracker_ref title size checklist" || die "field must be branch, tracker_ref, title, size or checklist"
+        [ "$(jq -r --arg i "$1" '.tickets[$i] // empty' "$STATE")" != "" ] || die "no ticket $1"
         [ "$2" != "size" ] || in_list "$3" "S M L" || die "size must be S, M or L"
-        upd '.tickets[$i][$f] = $v' --arg i "$1" --arg f "$2" --arg v "$3"
+        if [ "$2" = "checklist" ]; then
+          # re-planning replaces the items; an item whose text is unchanged keeps its tick
+          upd '(.tickets[$i].checklist // []) as $old
+               | .tickets[$i].checklist = ($v | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0))
+                   | map(. as $it | {item: $it, done: (any($old[]; .item == $it and .done))}))' --arg i "$1" --arg v "$3"
+        else
+          upd '.tickets[$i][$f] = $v' --arg i "$1" --arg f "$2" --arg v "$3"
+        fi
         ;;
-      *) die "usage: ticket add|status|show|attempt|set ..." ;;
+      tick)
+        [ $# -ge 2 ] || die "usage: ticket tick <id> <n>[,<n>...] [--undo]"
+        id="$1" items="$2" val=true; [ "${3:-}" = "--undo" ] && val=false
+        n=$(jq -r --arg i "$id" '(.tickets[$i].checklist // null) | if . == null then -1 else length end' "$STATE")
+        [ "$n" != "-1" ] || die "no ticket $id"
+        [ "$n" -gt 0 ] || die "$id has no checklist (ticket add --checklist, or ticket set $id checklist \"a|b\")"
+        for k in $(printf '%s' "$items" | tr ',' ' '); do
+          case "$k" in ''|*[!0-9]*) die "checklist items are numbers from 1 to $n (got: $k)" ;; esac
+          { [ "$k" -ge 1 ] && [ "$k" -le "$n" ]; } || die "checklist items are numbers from 1 to $n (got: $k)"
+        done
+        upd 'reduce ($ks | split(",") | map(select(length > 0) | tonumber - 1))[] as $k (.; .tickets[$i].checklist[$k].done = $v)' \
+          --arg i "$id" --arg ks "$items" --argjson v "$val"
+        jq -r --arg i "$id" '.tickets[$i].checklist as $c | "\($i) checklist: \([$c[] | select(.done)] | length)/\($c | length)"' "$STATE"
+        ;;
+      *) die "usage: ticket add|status|show|attempt|set|tick ..." ;;
     esac
     ;;
   branch)
@@ -701,6 +892,15 @@ EOF
         ( ($feat | map(select(all((.value.depends_on // [])[]; ($t[.].milestone != $m) or (($t[.].type // "feature") == "chore")))) | length) as $par
           | "plan: \($ms | length) tickets in \($m), \($feat | length) feature tickets, \($par) can start together once the foundation is done" )' "$STATE")
     printf '%s\n' "$res"
+    # the plan sizes work by content, never by time (plan-delivery): flag time estimates in the plan sections
+    if [ -f "$PLAN" ]; then
+      awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" '
+        index($0, b) == 1 {skip = 1} index($0, e) == 1 {skip = 0; next} skip {next}
+        /^# / {on = ($0 ~ /^# (Delivery plan|Tickets|Milestones)/)}
+        /^## (Milestones|Tickets|ms-[0-9])/ {on = 1}
+        on && tolower($0) ~ /([0-9] ?(ticket-|person-)?(days?|hours?|weeks?)([^a-z]|$))|ticket-days|person-(days|weeks)/ {
+          printf "WARN\t%s line %d has a time estimate (size by content, never by time): %s\n", FILENAME, NR, substr($0, 1, 90) }' "$PLAN" | head -5
+    fi
     printf '%s\n' "$res" | grep -q '^FAIL' && exit 1
     exit 0
     ;;
@@ -783,6 +983,20 @@ EOF
       *) die "usage: agent set|get ..." ;;
     esac
     ;;
+  progress)
+    need_state
+    case "${1:-}" in
+      --check) progress_write --check ;;
+      --print) progress_render ;;
+      "") progress_write; echo "progress: $PLAN updated" ;;
+      *) die "usage: progress [--check|--print]" ;;
+    esac
+    ;;
   help|-h|--help) usage ;;
   *) usage; exit 1 ;;
+esac
+
+# every change to the run is shown in PLAN.md right away (the progress board)
+case "$cmd" in
+  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|fail|ticket|msg|note|round-reset) progress_auto ;;
 esac

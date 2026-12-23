@@ -2,6 +2,8 @@
 
 With: [PYTHON.md](PYTHON.md) (async rules, SQLAlchemy 2.x style, testing), OOP_AND_PATTERNS.md, FORMS_AND_VALIDATION.md. Endpoint templates: `create-endpoint/references/BACKEND_TEMPLATES.md`.
 
+**Baseline:** FastAPI with Pydantic v2 and SQLAlchemy 2.x, on the Python baseline. **Upstream docs:** https://fastapi.tiangolo.com/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Layout (must)
 - One router per feature (`routers/orders.py`), kept thin: HTTP in, one service call, response model out. Business rules live in services or use cases, not in routers.
 - Routers are mounted in one app factory. Do not create the app or its clients at import time.

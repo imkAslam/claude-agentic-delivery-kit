@@ -19,6 +19,7 @@ State helper: `bash ${CLAUDE_PROJECT_DIR}/.claude/skills/deliver/scripts/deliver
    - **Decisions made (for information):** the key technical choices by the agents, one line each with the ADR link. Not asked about, but the human may override them.
    - What's being decided, and what approval unlocks, with one line **"What this means for you"** (cost, time, what you will be able to see or use)
    - Key content: scope or stack, or milestone results, or release identity, depending on the gate. For `g1`, point the human to the diagrams **inside the PRD** (§10 D1 main system diagram and "Why this architecture", §12 the rest) (the same set is mirrored in ARCHITECTURE.md §14) and quote the latest `check-diagrams.sh --mirror` and `check-architecture.sh` results. Also show the brand directions: the board PNG paths from `DESIGN.md › Directions`, one line per direction and the recommendation, asked as one business question ("Which visual direction?"). Also present the **tech stack** from PRD §10 (recommended, and the client's preference if any) as one business question: "Confirm the tech stack?" with *Use the recommended stack* (default), *Use my preferred stack* (the human types it) and *Change parts of it*
+   - **Read-back before any question:** what is *Known* (agreed), *Assumed* (the defaults the work used), *Missing* and *Conflicting*, one line each. Questions come only from Missing and Conflicting, never from what is already known
    - Open questions and assumptions, risks and their consequences
    - Evidence links (paths) and reviewer verdicts from the AI reviews
    - The package file list, plus the living documents for information (not approved, not frozen): `docs/CODEMAP.md`, `docs/database/DATABASE.md`, `docs/SYSTEM-FLOWS.md`
@@ -32,7 +33,7 @@ State helper: `bash ${CLAUDE_PROJECT_DIR}/.claude/skills/deliver/scripts/deliver
    - For `g3`, run `delivery-state.sh release "<name>" "<artifact>" "<environment>"` **before** approving, so the release identity is part of the record.
    - For a revise/hold/fixes/bug-feedback decision: `delivery-state.sh reject <gate> <decision> "<approver>" "<notes>"`, then hand the human's notes to the orchestrator as findings for the correction loop named in `workflow.md`.
 7. **Confirm** by running `delivery-state.sh verify <gate>` after an approval. Report the result.
-8. **End** the gate message with one line: "The run state is saved; this is a good moment to run `/compact`." (memory.md §5)
+8. **End** the gate message with one line: "Everything is saved. To keep this fast and cheap, run `/clear` and then `/deliver resume` after you decide." (memory.md §5)
 
 ## Change requests (`cr-open` / `cr-close`)
 - Open one when an approved artifact must change, **only after the human says yes** (AskUserQuestion: what changes, why, the impact on scope, cost and timeline, the recommendation): `delivery-state.sh cr-open <gate> "<reason>" --approved-by "<human>" <paths…>`. This invalidates the gate. The owning agent edits the files, and then this gate is presented again (steps 2–6).

@@ -2,6 +2,8 @@
 
 Next.js projects also read [NEXTJS.md](NEXTJS.md) (route groups, server and client components, error layers). With: TYPESCRIPT.md, OOP_AND_PATTERNS.md (components are composition, not inheritance), the design system (`build-design-system`: tokens, components) and `create-component`.
 
+**Baseline:** React 18 or newer; React 19 APIs only where this guide names them. **Upstream docs:** https://react.dev/reference/react. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Components
 - Function components, typed props, one responsibility, small (split at about 150 lines or when it renders several concerns). Composition through `children` and slots, never inheritance.
 - **Presentational vs container:** UI components take props and render; data fetching and side effects live in hooks or route-level containers.

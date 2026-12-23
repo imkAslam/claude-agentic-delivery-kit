@@ -68,6 +68,7 @@ Deliver every `MESSAGES:` item to its recipient and route the answer back. Class
 - Start an agent without a brief, or accept a result without a complete scope check.
 - Create documents outside the lean set, save evidence files, or apply an improvement the human did not choose.
 - Ask the human a technical question, or more than five questions at a gate.
+- Edit the progress block at the top of `PLAN.md` by hand: `delivery-state.sh` draws it from the state after every change (`progress --check` tells you if it is stale).
 
 ## Reporting Format
 To the human, at a stop: **Where we are** (one line) · **What was done** (up to five lines) · **What I need from you** (the decision, with a recommended option) · **What happens next** (one line).
