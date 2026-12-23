@@ -28,7 +28,21 @@
 | Corporate | Personal |
 | Utilitarian | Expressive |
 | Mass-market | Premium |
-The safe direction stays within ±1 of the client's references; the bold one moves at least 2 steps on two sliders.
+The safe direction stays within ±1 of the client's references; the bold one moves at least 2 steps on two sliders. Give each slider value one piece of evidence (a client quote, a reference, a persona need); a value with no evidence stays at 3.
+
+### 3a. Turn vague words into visible decisions
+Clients describe a look with words that mean nothing on a screen until they are translated. Translate every adjective from the evidence into decisions a reviewer can check on the render; a word that cannot be translated is dropped, not kept as decoration.
+| The client says | Ask yourself / write down instead |
+|---|---|
+| "premium" | Which premium: quiet luxury (space, one serif, almost no colour), technical precision (tight grid, mono numbers, thin rules) or bold confidence (big type, one strong colour)? Pick one and name it |
+| "refined", "polished" | Tolerances: one spacing grid (4 or 8), at most 2 shadow levels, at most 3 hues plus neutrals, one radius family |
+| "restrained", "calm" | A saturation budget (accent ≤ 10% of the screen, COLOR_METHOD), muted neutrals, no gradients, motion only for feedback |
+| "simple", "clean" | A density tier (comfortable or compact) and the list of what was cut (no sidebar, no secondary nav, one action per card) |
+| "modern" | The year and kind of product it should look like ("a 2026 fintech app"), and the one cliché of that category it must avoid |
+| "friendly", "warm" | A rounder radius family, a warm neutral, human copy (VOICE_AND_TONE), illustration over icons, but never lower contrast |
+| "trustworthy" | Calm colour, plain type, visible proof (real numbers, sources, security cues), no hype words |
+
+Adapted from oil-oil/oil-ui (MIT; NOTICE.md).
 
 ## 4. Competitor visual landscape (from PRD.md › Research notes; patterns, not copies)
 | Product | Dominant colors | Type style | Shape / density | Imagery | Mood words |

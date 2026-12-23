@@ -77,5 +77,6 @@ Use CSS plus **at most one** motion library and **one** 3D library per project; 
 - [ ] The technique matches §2; CSS plus at most one motion library and one 3D library.
 - [ ] Only compositor properties animate; timing comes from the motion tokens; animations are interruptible.
 - [ ] Reduced motion is honoured; nothing blocks input or hijacks scrolling.
+- [ ] Interrupt it: open and close a dialog or menu twice within 60 ms, click a button 5 times fast, and resize mid-animation. One open element remains, focus returns to the trigger, scroll lock is released, nothing is left at opacity 0 (`check-ui.sh` reports that as `stuck`). Ideas from oil-oil/oil-ui (MIT; NOTICE.md).
 - [ ] No long frames at 4× CPU slowdown; INP ≤ 200 ms.
 - [ ] 3D: loaded late behind a same-size poster; compressed assets within budget; pixel ratio capped; renders on demand and pauses off-screen; instancing and few lights; disposal on unmount; WebGL fallback; touch and keyboard handled; frame time recorded.

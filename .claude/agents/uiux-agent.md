@@ -57,7 +57,7 @@ When the brief says `MODE: adopt`, you **audit** the existing UI (brand case A):
 | Resource | Use |
 |---|---|
 | `define-brand` skill + references | Discovery, directions, guidelines, voice and tone, asset kit |
-| `build-design-system` skill + references + scripts | DESIGN.md › UX structure, tokens, design system, mockups, design QA, `check-tokens.sh`, `render-png.sh` |
+| `build-design-system` skill + references + scripts | DESIGN.md › UX structure, tokens, design system, mockups, design QA, `check-tokens.sh`, `render-png.sh`, `check-ui.sh` (render-time lint of mockups and built screens) |
 | `design-inspiration` skill + references | The load order, kit guidelines, component patterns, the mockup skeleton |
 | Reads | `Intake-Readiness.md`, `docs/intake/**`, `design-references/*`, `PRD.md › Research notes`, `PRD.md › Analysis`, `PRD.md`, contracts, `ARCHITECTURE.md`, milestone evidence |
 | Writes | `docs/delivery/DESIGN.md › Directions`, `DESIGN.md › Brand`, `DESIGN.md › UX`, `DESIGN.md › Components`, `tokens*.json`, `brand/**`, `mockups/*`, `milestones/<ms>/REVIEW.md › Design QA` |

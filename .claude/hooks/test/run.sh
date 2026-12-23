@@ -653,5 +653,22 @@ yes $? "the digest flags a code map that is behind changed code"
 sed -i.bak 's/^\*\*Now:\*\*.*/**Now:** stale/' "$PP"; echo '{}' | CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/hooks/session-context.sh" >/dev/null 2>&1; pg progress --check; [ $c -eq 0 ]
 yes $? "the session hook redraws a stale progress board"
 
+UF="$TMP/ui-lint"; mkdir -p "$UF"; CU="$REPO/.claude/skills/build-design-system/scripts/check-ui.sh"
+printf '<!doctype html><html><head><style>body{background:#eef0f4;font-family:sans-serif} .c{background:#fff;border-radius:12px;width:220px;height:120px;display:inline-block;margin:8px} .n{font-size:32px;font-weight:700} .t{font-size:10px;color:#999}</style></head><body><div class="c"><div class="n">1,238</div><span class="t">just now</span></div><div class="c"><div class="n">412</div></div><div class="c"><div class="n">97</div></div><div class="c"><div class="n">+1.83%%</div></div></body></html>\n' > "$UF/bad.html"
+printf '<!doctype html><html><head><style>body{background:#fff;color:#111;font:16px/1.5 sans-serif}</style></head><body><h1>Orders</h1><p>Mara Lindqvist ordered yesterday at 16:12.</p></body></html>\n' > "$UF/good.html"
+out=$(bash "$CU" "$UF/bad.html" 2>&1); c=$?
+if [ $c -eq 3 ]; then yes 0 "check-ui: skipped, no renderer on this machine"; else
+  [ $c -eq 1 ] && printf '%s' "$out" | grep -q filledCardWall && printf '%s' "$out" | grep -q smallText && printf '%s' "$out" | grep -q heavyDisplayNum; yes $? "check-ui flags a card wall, 10 px text and heavy display numbers on the render"
+  out=$(bash "$CU" "$UF/good.html" 2>&1); [ $? -eq 0 ]; yes $? "check-ui passes a plain, readable page"
+  [ -z "$(ls -A "$UF" | grep check-ui)" ]; yes $? "check-ui leaves no temporary copy behind"
+fi
+out=$(bash "$CU" "$UF/missing.html" 2>&1); [ $? -eq 2 ]; yes $? "check-ui refuses a missing file"
+CL="$REPO/.claude/skills/define-brand/scripts/check-logo.sh"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M12 16 C12 46 52 46 52 16" fill="none" stroke="#4338ca" stroke-width="6"/></svg>\n' > "$UF/good.svg"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64"><text x="4" y="40">Ab</text><path d="M10 10 L50 12" stroke="#111"/><path d="M1 1" fill="#e11"/><path d="M2 2" fill="#0a0"/><path d="M3 3" fill="#00f"/></svg>\n' > "$UF/bad.svg"
+out=$(bash "$CL" "$UF/good.svg" 2>&1); [ $? -eq 0 ]; yes $? "check-logo passes a clean one-colour mark"
+out=$(bash "$CL" "$UF/bad.svg" 2>&1); c=$?; [ $c -eq 1 ] && printf '%s' "$out" | grep -q 'live <text>' && printf '%s' "$out" | grep -q '4 colours' && printf '%s' "$out" | grep -q 'not square'
+yes $? "check-logo fails live text and too many colours, and warns about a non-square viewBox"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

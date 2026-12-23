@@ -25,7 +25,7 @@ RETURN: end with the return block from .claude/skills/deliver/references/briefs.
 
 Each agent preloads only its primary skill(s). Any other skill named in its Skills & Resources table is read on demand from `.claude/skills/<name>/SKILL.md` (and its references), only for the step that needs it.
 
-Reviewer briefs also include the engineer's return block and the diff base. Reviewers never get the engineer's reasoning. They judge the artifact and the evidence only.
+Reviewer briefs also include the engineer's return block and the diff base. Reviewers never get the engineer's or designer's reasoning, and a design reviewer never gets the earlier rounds' scores. They judge the artifact and the evidence only (a blind review).
 
 ## Return block (subagent → orchestrator)
 Every subagent ends its final message with exactly this block:

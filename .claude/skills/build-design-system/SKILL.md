@@ -76,9 +76,11 @@ Follow [DESIGN_QA.md](references/DESIGN_QA.md) §B and write `milestones/<ms>/RE
 │   ├── ILLUSTRATIONS_AND_ANIMATION.md  # product-specific animated illustrations (landing, auth, empty states): formats, budgets, motion, generated images on approval
 │   └── DESIGN_QA.md               # design-review checklists + milestone design QA + REVIEW.md › Design QA template
 ├── assets/
-│   └── mockup-kit.css             # the token-driven base every mockup is composed from (app shell, cards, KPI tiles, forms, tables, auth)
+│   ├── mockup-kit.css             # the token-driven base every mockup is composed from (app shell, cards, KPI tiles, forms, tables, auth)
+│   └── ui-lint.js                 # the render-time rules check-ui.sh injects (the "default AI look" and readability)
 └── scripts/
     ├── check-tokens.sh            # validates tokens.json, resolves aliases, WCAG contrast + OKLab distinctness (with CVD simulation) per theme, --css export
     ├── check-assets.sh            # SVG hygiene, reduced-motion block in animated SVGs, size budgets, no GIFs
+    ├── check-ui.sh                # lints what a mockup or a running screen actually draws (desktop + narrow); exit 1 = findings, 3 = no renderer
     └── render-png.sh              # HTML → PNG (Playwright, else installed Chrome/Chromium); exit 3 = not rendered
 ```

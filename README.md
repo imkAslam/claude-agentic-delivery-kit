@@ -642,5 +642,8 @@ Created during a run, in the target project:
 
 ---
 
+## Credits
+Some rules, checks and templates are adapted from MIT-licensed projects: oil-oil/oil-ui (UI lint, review vetoes, direction tests), kaankiziltug/logo-design-skill (logo audit and craft), OthmanAdi/planning-with-files, KnowifyLab/Understand-Anything, Jeffallan/claude-skills, michael-denyer/pstack-claude and addyosmani/agent-skills. Ideas only from thedotmack/claude-mem and deanpeters/Product-Manager-Skills. Sources, licences and what came from each: [NOTICE.md](NOTICE.md).
+
 ## License
 [MIT](LICENSE) © 2026 Kamran Aslam. You may use, copy, modify and distribute the kit, including commercially, as long as the copyright and license notice stay with it. It comes with no warranty.
