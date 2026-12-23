@@ -2,6 +2,8 @@
 
 With: REACT.md (components, state, hooks), TYPESCRIPT.md, FORMS_AND_VALIDATION.md, PERFORMANCE.md, and the folder tree in design-architecture → FOLDER_STRUCTURES.md §A1. Versions are pinned in `PROJECT.md`; where a default differs between versions (caching, async request APIs), follow the pinned version's documentation.
 
+**Baseline:** Next.js 15 or newer, App Router only. **Upstream docs:** https://nextjs.org/docs/app. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Routing: route groups (must)
 Every route lives in a **route group**, chosen by its layout and its access level. A group is a folder in parentheses; it organizes files and does not appear in the URL.
 

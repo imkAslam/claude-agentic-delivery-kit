@@ -2,6 +2,8 @@
 
 With: OOP_AND_PATTERNS.md.
 
+**Baseline:** .NET 8 LTS or newer, nullable reference types on. **Upstream docs:** https://learn.microsoft.com/aspnet/core/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Tooling (must)
 - Pinned SDK (`global.json`); `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, analyzers on (`AnalysisLevel` latest); `dotnet format` in CI; central package management.
 

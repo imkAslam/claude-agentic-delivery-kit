@@ -2,6 +2,8 @@
 
 With: OOP_AND_PATTERNS.md (structs + small interfaces instead of classes).
 
+**Baseline:** Go 1.22 or newer (the enhanced `net/http` routing patterns). **Upstream docs:** https://go.dev/doc/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Tooling (must)
 - Pinned Go version in `go.mod`; `gofmt`/`goimports`, `go vet`, golangci-lint (errcheck, staticcheck, gocyclo, revive) and `go test -race` in CI.
 

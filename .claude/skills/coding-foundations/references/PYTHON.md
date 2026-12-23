@@ -2,6 +2,8 @@
 
 With: OOP_AND_PATTERNS.md. Templates: `create-endpoint/references/BACKEND_TEMPLATES.md`.
 
+**Baseline:** Python 3.12 or newer, with type hints checked. **Upstream docs:** https://docs.python.org/3/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Tooling (must)
 - Pinned Python version; `pyproject.toml`; a lockfile (uv or Poetry); `src/` layout.
 - Ruff (lint + format) and a strict type checker (mypy `--strict` or pyright strict) in CI.

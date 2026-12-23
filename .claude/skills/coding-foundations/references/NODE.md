@@ -2,6 +2,8 @@
 
 With: TYPESCRIPT.md, OOP_AND_PATTERNS.md. NestJS adds NESTJS.md. Templates: `create-endpoint/references/BACKEND_TEMPLATES.md`.
 
+**Baseline:** Node.js 22 LTS or newer (ES modules, built-in `fetch` and test runner). **Upstream docs:** https://nodejs.org/docs/latest/api/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Structure
 - Feature (module) folders, each with routes → handlers/controllers (thin) → use cases/services → domain → repositories/adapters. Composition root (wiring) in one place at startup.
 - Prefer Fastify or Hono for new services (schema validation and speed built in); Express is fine when the team knows it.

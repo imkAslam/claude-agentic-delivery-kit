@@ -2,6 +2,8 @@
 
 With: OOP_AND_PATTERNS.md.
 
+**Baseline:** Spring Boot 3 or newer on Java 21 LTS (or Kotlin 2). **Upstream docs:** https://docs.spring.io/spring-boot/. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
+
 ## Tooling (must)
 - Pinned JDK (LTS) and Spring Boot versions; Gradle or Maven wrapper committed; Spotless (google-java-format/ktlint), Checkstyle or detekt, SpotBugs/Error Prone; tests and static analysis in CI.
 
