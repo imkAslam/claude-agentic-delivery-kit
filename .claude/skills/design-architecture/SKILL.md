@@ -41,7 +41,7 @@ Using the catalog in ARCHITECTURE_PATTERNS §2–§6, choose the frontend, backe
 Fill [LAYERED_BLUEPRINT.md](references/LAYERED_BLUEPRINT.md): blocks L0–L7 and X1–X3 (responsibility, components, technology/ADR, owner role, folders, talks-to, scaling, failure handling, key NFRs), the **dependency rule**, a **request-flow** sequence for each critical journey, and the **scaling stages**. Draw the **D2 diagrams** (overview + one per layer) and the **D5 sequence diagrams** for the critical journeys ([DIAGRAMS.md](references/DIAGRAMS.md)), with the same node names as D1, **directly into PRD §12**. Write the full text version to `ARCHITECTURE.md §12`, which references the diagrams by id. Never create separate diagram files.
 
 ### Step 5: Application folder structure
-Choose and adapt a template from [FOLDER_STRUCTURES.md](references/FOLDER_STRUCTURES.md) **for the confirmed framework**: §A1 for Next.js, §A2 for React + Vite with React Router, otherwise the framework's own routing convention. Never borrow another framework's routing syntax (rule 9). Give every top-level folder exactly one owner, and define the import-boundary rules. Write the full version to `ARCHITECTURE.md §13`, and the same tree with its folder → owner table to PRD §11 (never compressed, even near the PRD's length limit: documents.md).
+Make the three choices in [FOLDER_STRUCTURES.md](references/FOLDER_STRUCTURES.md) (repo shape, backend style, add-ons only with a trigger), recorded later in `project.json → architecture`, and adapt the matching pattern trees **for the confirmed framework**: web §6 with §6a for Next.js or §6b for React + Vite with React Router, mobile §12, otherwise the framework's own routing convention. Never borrow another framework's routing syntax (rule 9). Name the shared homes (rule 4) in the tree, so agents reuse instead of rewriting. Give every top-level folder exactly one owner, and define the import-boundary rules. Write the full version to `ARCHITECTURE.md §13`, and the same tree with its folder → owner table to PRD §11 (never compressed, even near the PRD's length limit: documents.md).
 
 ### Step 6: Write the PRD architecture sections
 Between `<!-- architect:begin -->` and `<!-- architect:end -->` in `PRD.md`, write **§10 Solution architecture (layer by layer)**, **§11 Application folder structure** and **§12 Architecture diagrams**, using the "PRD section format" in LAYERED_BLUEPRINT.md. §10 opens with D1 and "Why this architecture". §12 holds the index and the rest of the set, **D0 and D2–D8, complete at G1** (D6 conceptual, D7 and D8 as drafts that Lane 2 refines). Touch nothing outside the markers. Changes to the PM's sections are requested through `MESSAGES:`.
@@ -99,12 +99,13 @@ The PRD is approved at G1, so the orchestrator first opens a change request limi
     ├── ARCH_RESEARCH_TEMPLATE.md # ARCHITECTURE.md › Research
     ├── LAYERED_BLUEPRINT.md      # L0–L7 + X1–X3 blocks, dependency rule, flows, scaling stages, PRD section format
     ├── DIAGRAMS.md               # diagrams in the PRD (source) and mirrored in ARCHITECTURE §14, the required set D0–D8, and the 'Why this architecture' template
-    ├── FOLDER_STRUCTURES.md      # monorepo, clean service, frontend, microservices, infra templates
+    ├── FOLDER_STRUCTURES.md      # the 3 choices, shared rules and 14 patterns (3-tier … micro-frontends), infra
     ├── ARCHITECTURE_TEMPLATE.md  # ARCHITECTURE.md §1–§13
     ├── ADR_TEMPLATE.md
     └── API_CONTRACTS.md          # contract rules, error model, OpenAPI skeleton
 └── scripts/
     ├── check-diagrams.sh         # every diagram id present in the PRD + the ARCHITECTURE copy identical (--mirror) + every Mermaid block renders (temp dir)
-    ├── check-architecture.sh     # PRD §11 tree + owner table, §12 block fields, §13 tree vs project.json, routing syntax per framework
+    ├── check-architecture.sh     # PRD §11 tree + owner table, §12 block fields, §13 tree vs project.json, routing syntax, chosen patterns
+    ├── check-structure.sh        # the REAL code tree vs project.json → architecture (run by the integrator at every integration)
     └── sync-diagrams.sh          # copies every PRD diagram section into ARCHITECTURE.md §14 (--check: report missing or different diagrams)
 ```

@@ -12,6 +12,8 @@ user-invocable: false
 
 ## Common (every review)
 - [ ] Every changed path is inside the role's owned paths. No contract or unowned shared-file edits.
+- [ ] The code follows the chosen patterns (design-architecture → FOLDER_STRUCTURES, `project.json → architecture`): new code sits in its module or feature folder, other modules are used only through their door, no feature imports another feature, nothing lands in a catch-all folder.
+- [ ] **Nothing is rewritten that already exists** (DRY): a component, hook, helper or building block duplicated from a shared home (`components/ui`, `components/shared`, `hooks/`, `lib/`, `shared/`, `packages/`) is P2; so is a shared abstraction built before a second use needs it (YAGNI, P3).
 - [ ] Each AC in the ticket is implemented **and** covered by a test that would fail without it.
 - [ ] You re-ran the role's lint, typecheck and test yourself, and they're green.
 - [ ] No secrets, credentials or personal data in code, config, fixtures or logs.

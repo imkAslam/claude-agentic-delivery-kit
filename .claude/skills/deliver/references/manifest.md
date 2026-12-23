@@ -7,8 +7,14 @@ The **solution-architect** writes this file at the `boundaries` step (lane plan)
 {
   "version": 1,
   "name": "<project-slug>",
+  "architecture": {                   // the patterns in design-architecture → FOLDER_STRUCTURES; check-structure.sh reads them
+    "repo": "<single-app|monorepo>",
+    "backend": "<three-tier|modular-monolith|microservices|serverless|none>",
+    "web": "<feature-folders|none>", "mobile": "<feature-folders|none>",
+    "addons": [],                     // only with a trigger: "hexagonal:<module>", "events", "cqrs", "bff", "micro-frontends"
+    "strict": true                    // false for an adopted codebase: structure violations warn and go to the BASELINE debt register
+  },
   "stack": {                          // a free choice; one ADR per significant choice in docs/adr/
-    "architecture": "<monolith|modular-monolith|services|monorepo>",
     "package_manager": "<…>",
     "languages": ["<…>"],
     "frontend": "<framework|null>", "backend": "<framework|null>", "mobile": "<framework|null>",
@@ -78,4 +84,5 @@ The **solution-architect** writes this file at the `boundaries` step (lane plan)
 - Owned paths of enabled roles **must not overlap**, except through `shared_files`, which names one owner per glob. When one role's folder sits inside another's (the integration role's `apps/api/src/integrations/**` inside the backend app), list the outer role's folders one by one instead of `<backend-root>/**` (`design-architecture/references/FOLDER_STRUCTURES.md` rule 8).
 - After G2, `contracts.paths` are read-only for every role, and for the solution-architect too unless a change request on `g2` is open.
 - `deploy.required_secrets` are checked by **name** only (`gh secret list` / `glab variable list`).
+- `architecture` names the patterns the PRD §11 tree follows; changing it after G1 is a change request on g1, like any stack change.
 - Whenever this file changes, the solution-architect also refreshes `.claude/PROJECT.md` (the short summary that `CLAUDE.md` imports).

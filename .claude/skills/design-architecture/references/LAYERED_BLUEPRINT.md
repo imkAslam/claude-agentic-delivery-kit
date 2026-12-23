@@ -21,6 +21,8 @@ Fill in one block per layer. Mark a layer `n/a` (with the reason) when the PRD d
 | X2 | **Observability** (cross-cutting) | Knowing what's happening | Structured logs, metrics, traces, health checks, alerts, audit log |
 | X3 | **Delivery & config** (cross-cutting) | Building, deploying, configuring | CI/CD, IaC, environments, feature flags, config by name |
 
+**The classic three tiers map onto these layers:** presentation (`controllers/`, or a module's `http/`) = L2 · business (`services/`, or a module's `application/` + `domain/`) = L3 + L4 · data (`repositories/`, or a module's `infrastructure/`) = L5 + L6. The folder names per pattern are in FOLDER_STRUCTURES.md.
+
 ## Block format (one per layer)
 ```markdown
 ### L3 Application
