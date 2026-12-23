@@ -46,6 +46,11 @@ Constraints beyond the column definitions, transaction boundaries per use case, 
 
 ## 9. Multi-tenancy and security
 The tenancy model, RLS policies, DB roles (migrator / app / readonly), connection security.
+RLS policy matrix (required for a hosted backend in direct mode; INTEGRITY_SECURITY_PRIVACY §4). Every table appears; a blank cell means denied:
+| Table | Role | select | insert | update | delete | pgTAP test |
+|---|---|---|---|---|---|---|
+| orders | authenticated | `owner_id = auth.uid()` | `owner_id = auth.uid()` | `owner_id = auth.uid() and status = 'draft'` | | `supabase/tests/orders_rls.test.sql` |
+| orders | anon | | | | | denied for every operation |
 
 ## 10. Migrations and seeds
 The tool, naming, the expand/contract plan for any known evolution, seed and fixture strategy, reference data.

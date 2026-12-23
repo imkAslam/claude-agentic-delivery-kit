@@ -25,7 +25,7 @@ Lane `understand`: research, technical review, layered architecture and folder s
 ### Step 1: Research the architecture (round 1, then whenever the drivers change)
 Follow [REFERENCE_SOURCES.md](references/REFERENCE_SOURCES.md):
 0. Read the client's **stack preference** (Intake-Readiness Summary, `docs/intake/`). A *required* stack is a constraint; a *preferred* one is candidate A in the matrix, scored honestly ([STACK_SELECTION.md](references/STACK_SELECTION.md) §0).
-1. List the PRD **drivers** with weights.
+1. List the PRD **drivers** with weights, and fill the **`architecture-facts` block** (ARCH_RESEARCH_TEMPLATE §1a): every fact from its source (BA entities and BR ids, PRD §6 NFRs, intake). Then run `bash ${CLAUDE_SKILL_DIR}/scripts/recommend-architecture.sh --from docs/delivery/ARCHITECTURE.md` and keep its output for Step 5.
 2. Shortlist **3 candidates** from [ARCHITECTURE_PATTERNS.md](references/ARCHITECTURE_PATTERNS.md), one of them the simplest that could work.
 3. Search and **fetch at least 5 authoritative sources**: at least 2 cloud architecture frameworks, at least 1 pattern source, plus the official docs for each chosen technology. Record the claim each one supports.
 4. Score them in the weighted matrix ([STACK_SELECTION.md](references/STACK_SELECTION.md)) with an evidence column.
@@ -41,7 +41,7 @@ Using the catalog in ARCHITECTURE_PATTERNS §2–§6, choose the frontend, backe
 Fill [LAYERED_BLUEPRINT.md](references/LAYERED_BLUEPRINT.md): blocks L0–L7 and X1–X3 (responsibility, components, technology/ADR, owner role, folders, talks-to, scaling, failure handling, key NFRs), the **dependency rule**, a **request-flow** sequence for each critical journey, and the **scaling stages**. Draw the **D2 diagrams** (overview + one per layer) and the **D5 sequence diagrams** for the critical journeys ([DIAGRAMS.md](references/DIAGRAMS.md)), with the same node names as D1, **directly into PRD §12**. Write the full text version to `ARCHITECTURE.md §12`, which references the diagrams by id. Never create separate diagram files.
 
 ### Step 5: Application folder structure
-Make the three choices in [FOLDER_STRUCTURES.md](references/FOLDER_STRUCTURES.md) (repo shape, backend style, add-ons only with a trigger), recorded later in `project.json → architecture`, and adapt the matching pattern trees **for the confirmed framework**: web §6 with §6a for Next.js or §6b for React + Vite with React Router, mobile §12, otherwise the framework's own routing convention. Never borrow another framework's routing syntax (rule 9). Name the shared homes (rule 4) in the tree, so agents reuse instead of rewriting. Give every top-level folder exactly one owner, and define the import-boundary rules. Write the full version to `ARCHITECTURE.md §13`, and the same tree with its folder → owner table to PRD §11 (never compressed, even near the PRD's length limit: documents.md).
+Make the three choices in [FOLDER_STRUCTURES.md](references/FOLDER_STRUCTURES.md) (repo shape, backend style, add-ons only with a trigger), **starting from the `recommend-architecture.sh` output** (Step 1; re-run it if the facts changed). Any choice that differs gets an ADR that names the fact the script misses, recorded later in `project.json → architecture.deviation_adr`; `check-architecture.sh` fails a difference without it. A hosted backend follows §15 (direct, or as infrastructure). They go into `project.json → architecture` at Step 8. Adapt the matching pattern trees **for the confirmed framework**: web §6 with §6a for Next.js or §6b for React + Vite with React Router, mobile §12, otherwise the framework's own routing convention. Never borrow another framework's routing syntax (rule 9). Name the shared homes (rule 4) in the tree, so agents reuse instead of rewriting. Give every top-level folder exactly one owner, and define the import-boundary rules. Write the full version to `ARCHITECTURE.md §13`, and the same tree with its folder → owner table to PRD §11 (never compressed, even near the PRD's length limit: documents.md).
 
 ### Step 6: Write the PRD architecture sections
 Between `<!-- architect:begin -->` and `<!-- architect:end -->` in `PRD.md`, write **§10 Solution architecture (layer by layer)**, **§11 Application folder structure** and **§12 Architecture diagrams**, using the "PRD section format" in LAYERED_BLUEPRINT.md. §10 opens with D1 and "Why this architecture". §12 holds the index and the rest of the set, **D0 and D2–D8, complete at G1** (D6 conceptual, D7 and D8 as drafts that Lane 2 refines). Touch nothing outside the markers. Changes to the PM's sections are requested through `MESSAGES:`.
@@ -49,7 +49,7 @@ After Step 7 has written ARCHITECTURE.md, mirror the diagrams into it and check 
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/sync-diagrams.sh docs/delivery/PRD.md docs/delivery/ARCHITECTURE.md
 bash ${CLAUDE_SKILL_DIR}/scripts/check-diagrams.sh --require "D0 D1 D2 D3 D4 D5 D6 D7 D8" --mirror docs/delivery/ARCHITECTURE.md docs/delivery/PRD.md
-bash ${CLAUDE_SKILL_DIR}/scripts/check-architecture.sh   # PRD §11 tree + owner table, every §12 block field, §13 vs project.json, routing syntax
+bash ${CLAUDE_SKILL_DIR}/scripts/check-architecture.sh   # PRD §11 tree + owner table, every §12 block field, §13 vs project.json, routing syntax, recommended vs chosen patterns
 ```
 
 ### Step 7: Architecture overview (for G1)
@@ -72,7 +72,7 @@ The PRD is approved at G1, so the orchestrator first opens a change request limi
 - **DevOps plan:** environments match the topology; checks gate every deploy; production is protected and promotes one artifact; secrets are referenced by name with least privilege; every stateful component has a backup and rollback; cost is consistent.
 - **Design alignment:** every screen field ↔ a contract field; every `AC-` ↔ a TC plus a screen or operation; the naming, error model and auth agree across the artifacts.
 - **Layer and folder conformance:** components sit in their declared layer, dependencies point inward, the folders match `project.json`, and no owned paths overlap.
-- **Architecture before G1** (loop `arch-review`): research with at least 5 fetched sources, 3 candidates and the style ADR; PRD §10 in the section format (D1, "Why this architecture", the stack table, the layer table); §11 the full tree in the confirmed framework's conventions with the owner table; §12 every block with all nine fields, the dependency rule, a request flow per critical journey and the scaling stages; `check-architecture.sh` and `check-diagrams.sh --mirror` pass.
+- **Architecture before G1** (loop `arch-review`): research with at least 5 fetched sources, 3 candidates and the style ADR; the facts block filled from its sources and the chosen patterns equal to the `recommend-architecture.sh` output, or a deviation ADR that names the missing fact; PRD §10 in the section format (D1, "Why this architecture", the stack table, the layer table); §11 the full tree in the confirmed framework's conventions with the owner table; §12 every block with all nine fields, the dependency rule, a request flow per critical journey and the scaling stages; `check-architecture.sh` and `check-diagrams.sh --mirror` pass.
 - **Diagrams:** the full D0–D8 set is in the PRD (D1 in §10, the rest in §12) **and identically in ARCHITECTURE §14**; `check-diagrams.sh --mirror` passes (or reports "not checked"), names match D1, each diagram has a purpose line and "What to notice", and no diagram exists in a separate file or as a copy in any other artifact.
 
 ## Rules
@@ -99,13 +99,14 @@ The PRD is approved at G1, so the orchestrator first opens a change request limi
     ├── ARCH_RESEARCH_TEMPLATE.md # ARCHITECTURE.md › Research
     ├── LAYERED_BLUEPRINT.md      # L0–L7 + X1–X3 blocks, dependency rule, flows, scaling stages, PRD section format
     ├── DIAGRAMS.md               # diagrams in the PRD (source) and mirrored in ARCHITECTURE §14, the required set D0–D8, and the 'Why this architecture' template
-    ├── FOLDER_STRUCTURES.md      # the 3 choices, shared rules and 14 patterns (3-tier … micro-frontends), infra
+    ├── FOLDER_STRUCTURES.md      # the 3 choices, the thresholds, shared rules and 15 patterns (3-tier … micro-frontends, hosted backend), infra
     ├── ARCHITECTURE_TEMPLATE.md  # ARCHITECTURE.md §1–§13
     ├── ADR_TEMPLATE.md
     └── API_CONTRACTS.md          # contract rules, error model, OpenAPI skeleton
 └── scripts/
     ├── check-diagrams.sh         # every diagram id present in the PRD + the ARCHITECTURE copy identical (--mirror) + every Mermaid block renders (temp dir)
     ├── check-architecture.sh     # PRD §11 tree + owner table, §12 block fields, §13 tree vs project.json, routing syntax, chosen patterns
+    ├── recommend-architecture.sh # the architecture-facts block → recommended repo, backend, web, mobile, addons, one reason each (never edits project.json)
     ├── check-structure.sh        # the REAL code tree vs project.json → architecture (run by the integrator at every integration)
     └── sync-diagrams.sh          # copies every PRD diagram section into ARCHITECTURE.md §14 (--check: report missing or different diagrams)
 ```

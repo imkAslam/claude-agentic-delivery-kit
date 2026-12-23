@@ -69,11 +69,13 @@ sequenceDiagram
 ```
 
 ## Scaling stages (from ARCHITECTURE_PATTERNS)
-| Stage | Trigger (a metric) | Change | Layers affected |
+| Stage | Trigger (a metric with a number) | Change | Layers affected |
 |---|---|---|---|
-| 1 (launch) | — | Modular monolith, managed DB, CDN | — |
-| 2 | p95 > target or DB CPU > 60% | Cache, read replica, workers for slow tasks | L5, L6, L7 |
-| 3 | A team or module needs independent deploys | Extract module X behind the same contract | L2, L3, L5 |
+| 1 (launch) | Launch load from PRD §6: ≤ 1,000 MAU, ≤ 20 req/s at peak | Modular monolith, managed DB, CDN | — |
+| 2 | p95 > 300 ms (the PRD budget) on a critical operation, or DB CPU > 60 % at peak, or queue depth > 1,000 for 10 min, or error rate > 1 % | Cache, read replica, workers for slow tasks | L5, L6, L7 |
+| 3 | One module takes > 50 % of the CPU or DB time at peak, or 3+ teams need independent deploys | Extract module X behind the same contract | L2, L3, L5 |
+
+Rule: **every trigger is a number** with its metric and source (p95 latency, DB CPU, queue depth, error rate, connections, MAU), taken from PRD §6 or the hosting limits. "When it gets slow" is not a trigger; `check-architecture.sh` warns on a row without a number. The performance-specialist compares every trigger with the measured value at each milestone and reports `STEP-UP:` lines (performance-specialist › Check the step-up triggers); the orchestrator takes them to the milestone review (gate-review › `mbr`) and re-runs `recommend-architecture.sh` with the measured facts.
 
 ## PRD section format (architect-owned)
 In `PRD.md`, the architect writes between these markers. The product-manager never edits inside them:

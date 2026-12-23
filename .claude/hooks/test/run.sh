@@ -724,5 +724,72 @@ awk '{print} /^## 11\./{print "```text"; print "├── services/"; print "└
 out=$(bash "$CK" --root "$AP" 2>&1); c=$?
 [ $c -eq 1 ] && printf '%s' "$out" | grep -q '^FAIL.pattern.*src/features' && printf '%s' "$out" | grep -q '^FAIL.pattern.*root services/'; yes $? "a planned tree with components/features or a root services/ folder fails the pattern check"
 
+echo "architecture decision (facts → recommendation) and hosted backends"
+RA="$REPO/.claude/skills/design-architecture/scripts/recommend-architecture.sh"; RD="$TMP/rec"; mkdir -p "$RD"
+jq -n '{clients: ["web"], entities: 4, modules: 2, rules: "low", rule_heavy_modules: [], integrations: ["email"], async_work: false,
+  reporting_across_modules: false, read_write_ratio: 3, traffic: "steady", realtime: false, offline: false, other_languages: [],
+  team: {devs: 2, teams: 1, independent_deploys: false}, client_shapes_differ: false, hosted_backend: "none", compliance: []}' > "$RD/crud.json"
+jq '.clients = ["web", "mobile"] | .entities = 12 | .modules = 5 | .rules = "medium" | .rule_heavy_modules = ["payments"]
+  | .integrations = ["stripe", "email"] | .async_work = true | .team.devs = 3' "$RD/crud.json" > "$RD/store.json"
+jq '.entities = 8 | .integrations = ["stripe", "email"] | .hosted_backend = "supabase"' "$RD/crud.json" > "$RD/mvp.json"
+jq '.clients = ["web", "mobile"] | .entities = 40 | .modules = 9 | .rules = "high" | .integrations = ["stripe", "email", "sms"]
+  | .async_work = true | .team = {devs: 20, teams: 4, independent_deploys: true}' "$RD/crud.json" > "$RD/teams.json"
+rec() { out=$(bash "$RA" --facts "$RD/$1.json" --json 2>&1); [ "$out" = "$2" ]; yes $? "$3"; }
+rec crud '{"repo":"single-app","backend":"three-tier","web":"feature-folders","mobile":"none","addons":[]}' "recommend: a 4-entity CRUD app is a single-app three-tier"
+rec store '{"repo":"monorepo","backend":"modular-monolith","web":"feature-folders","mobile":"feature-folders","addons":["hexagonal:payments","events"]}' "recommend: web + mobile, 12 entities, payments and email is a monorepo modular monolith with hexagonal:payments and events"
+rec mvp '{"repo":"single-app","backend":"hosted:supabase","web":"feature-folders","mobile":"none","addons":[]}' "recommend: a 2-dev MVP that wants Supabase with simple rules is hosted:supabase"
+rec teams '{"repo":"monorepo","backend":"microservices","web":"feature-folders","mobile":"feature-folders","addons":["events"]}' "recommend: 4 teams that need independent deploys get microservices"
+out=$(bash "$RA" --facts "$RD/store.json" 2>&1); printf '%s\n' "$out" | grep -q '^backend: modular-monolith — ' && printf '%s\n' "$out" | grep -q '^addons: hexagonal:payments, events — payments has heavy rules or several providers; async work$'
+yes $? "recommend prints one plain reason line per choice"
+jq 'del(.team)' "$RD/crud.json" > "$RD/broken.json"; out=$(bash "$RA" --facts "$RD/broken.json" 2>&1); [ $? -eq 2 ] && printf '%s' "$out" | grep -q 'team: an object'
+yes $? "recommend refuses missing facts (exit 2) and names them"
+
+archfix arch-rec good; AR="$TMP/arch-rec"
+{ printf '## 3. Research\n```json architecture-facts\n'; cat "$RD/store.json"; printf '```\n'; cat "$AR/docs/delivery/ARCHITECTURE.md"; } > "$AR/a.md" && mv "$AR/a.md" "$AR/docs/delivery/ARCHITECTURE.md"
+jq '. + {architecture: {repo: "monorepo", backend: "microservices", web: "feature-folders", mobile: "feature-folders", addons: ["events", "hexagonal:payments"], strict: true}}' "$AR/.claude/project.json" > "$AR/p.json" && mv "$AR/p.json" "$AR/.claude/project.json"
+out=$(bash "$CK" --root "$AR" 2>&1); c=$?; expect 1 "check-architecture fails when project.json differs from what the facts recommend"
+has '^FAIL.recommend.*backend: facts recommend modular-monolith, project.json says microservices' "the recommend finding names the difference"
+jq '.architecture.deviation_adr = "ADR-007"' "$AR/.claude/project.json" > "$AR/p.json" && mv "$AR/p.json" "$AR/.claude/project.json"
+mkdir -p "$AR/docs/adr"; echo "# ADR-007 Microservices" > "$AR/docs/adr/ADR-007-microservices.md"
+out=$(bash "$CK" --root "$AR" 2>&1); c=$?; expect 0 "check-architecture passes a deviation that names an existing ADR"
+has '^WARN.recommend.*deviation explained in ADR-007' "the explained deviation is still reported as a warning"
+jq '.architecture.backend = "modular-monolith" | del(.architecture.deviation_adr)' "$AR/.claude/project.json" > "$AR/p.json" && mv "$AR/p.json" "$AR/.claude/project.json"
+out=$(bash "$CK" --root "$AR" 2>&1); c=$?; [ $c -eq 0 ] && ! printf '%s\n' "$out" | grep -q 'recommend'; yes $? "check-architecture reports nothing when project.json follows the recommendation"
+printf '### Scaling stages\n| Stage | Trigger (a metric) | Change | Layers affected |\n|---|---|---|---|\n| 1 (launch) | — | Modular monolith | — |\n| 2 | p95 > 400 ms or DB CPU > 60%% | Cache, workers | L5, L7 |\n| 3 | A module needs independent deploys | Extract it | L2 |\n' > "$AR/scale.md"
+awk -v f="$AR/scale.md" '/^## 13\./ { while ((getline l < f) > 0) print l } { print }' "$AR/docs/delivery/ARCHITECTURE.md" > "$AR/a.md" && mv "$AR/a.md" "$AR/docs/delivery/ARCHITECTURE.md"
+out=$(bash "$CK" --root "$AR" 2>&1); c=$?
+[ $c -eq 0 ] && [ "$(printf '%s\n' "$out" | grep -c '^WARN.layers.*Scaling stages')" -eq 1 ] && printf '%s\n' "$out" | grep -q '^WARN.layers.*stage 3: the trigger "A module needs independent deploys" has no number'
+yes $? "check-architecture warns about a scaling trigger without a number (and skips the launch row)"
+
+SB="$TMP/sb"; mkdir -p "$SB/bad/supabase/migrations" "$SB/good/supabase/migrations" "$SB/nopolicy/supabase/migrations"
+printf 'create table public.orders (id uuid primary key, owner_id uuid not null);\n' > "$SB/bad/supabase/migrations/20260101_orders.sql"
+printf 'CREATE TABLE "public"."orders" (id uuid primary key, owner_id uuid not null);\nALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;\nCREATE POLICY "owners read their orders" ON public.orders FOR SELECT TO authenticated USING ((select auth.uid()) = owner_id);\n' > "$SB/good/supabase/migrations/20260101_orders.sql"
+printf 'create table items (id bigint primary key);\n' > "$SB/nopolicy/supabase/migrations/20260101_items.sql"
+printf 'alter table public.items enable row level security;\n' > "$SB/nopolicy/supabase/migrations/20260102_rls.sql"
+out=$(bash "$CM" "$SB/bad/supabase/migrations/20260101_orders.sql" 2>&1); c=$?; expect 1 "check-migrations fails a Supabase table without row-level security"
+has '^BLOCK.*Table orders has no row-level security' "the finding names the table"
+out=$(bash "$CM" "$SB/nopolicy/supabase/migrations/20260102_rls.sql" 2>&1); c=$?; expect 1 "check-migrations fails a table with RLS enabled but no policy"
+has '^BLOCK.*Table items enables row-level security but has no policy' "the no-policy finding names the table (RLS found in another migration file)"
+out=$(bash "$CM" "$SB/good/supabase/migrations/20260101_orders.sql" 2>&1); c=$?; expect 0 "check-migrations passes a Supabase table with RLS and a policy"
+
+structfix struct-supa good; SS="$TMP/struct-supa"
+jq '.architecture.backend = "hosted:supabase"' "$SS/.claude/project.json" > "$SS/p.json" && mv "$SS/p.json" "$SS/.claude/project.json"
+mkdir -p "$SS/apps/web/src/features/cart/api"; echo 'export const key = process.env.SUPABASE_SERVICE_ROLE_KEY;' > "$SS/apps/web/src/features/cart/api/admin.ts"
+out=$(bash "$CS" --root "$SS" 2>&1); c=$?; expect 1 "check-structure fails the Supabase service_role key in apps/web"
+has '^FAIL.apps/web/src/features/cart/api/admin.ts.the Supabase service_role key' "the finding names the client file"
+has '^WARN.supabase/.missing' "check-structure warns when the supabase/ folder is missing"
+
+check "blocks supabase start from an agent"            2 guard-services.sh "$(bash_json "npx supabase start" backend-engineer)"
+check "blocks supabase db reset from an agent"         2 guard-services.sh "$(bash_json "supabase db reset" qa-agent)"
+check "blocks firebase emulators:exec from an agent"   2 guard-services.sh "$(bash_json "firebase emulators:exec 'pnpm test'" backend-engineer)"
+check "allows supabase gen types from an agent"        0 guard-services.sh "$(bash_json "supabase gen types typescript --local > packages/contracts/db.types.ts" backend-engineer)"
+check "allows supabase start in the main session"      0 guard-services.sh "$(bash_json "supabase start" orchestrator)"
+check "blocks supabase db push"                        2 guard-prod.sh "$(bash_json "supabase db push")"
+check "blocks supabase functions deploy"               2 guard-prod.sh "$(bash_json "npx supabase functions deploy stripe-webhook")"
+check "blocks firebase deploy"                         2 guard-prod.sh "$(bash_json "firebase deploy --only firestore:rules")"
+check "allows supabase gen types"                      0 guard-prod.sh "$(bash_json "supabase gen types typescript --local")"
+check "allows supabase db diff"                        0 guard-prod.sh "$(bash_json "supabase db diff -f add_orders")"
+check "allows firebase emulators:start"                0 guard-prod.sh "$(bash_json "firebase emulators:start --only firestore")"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

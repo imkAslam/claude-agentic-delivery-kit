@@ -11,6 +11,22 @@ The client always confirms the main stack at G1 (§6). Libraries and tools withi
 ## 1. List the drivers (from the PRD and intake)
 Team skills · time to market · budget · expected scale · latency targets · realtime needs · offline/mobile needs · data sensitivity and compliance · hosting preference or constraint · integration ecosystem · long-term maintainability.
 
+**Structure drivers.** These decide the repo shape, the backend style and the add-ons, not the frameworks. Record them as the `architecture-facts` block in `ARCHITECTURE.md › Research` (ARCH_RESEARCH_TEMPLATE §1a), each from its source, then run `recommend-architecture.sh`. The checks run in this order; the first backend rule that matches wins:
+| Fact | Decides | Rule (the same thresholds as FOLDER_STRUCTURES › How the choices are made) |
+|---|---|---|
+| `clients`, `other_languages` | repo | 2+ clients, a mobile client, another language or microservices → `monorepo`; otherwise (one web client, its server code in the same app) → `single-app` |
+| `hosted_backend`, `clients`, `rules`, `integrations`, `async_work`, `team.devs` | backend | a platform is wanted, 1–2 clients, rules low or medium, ≤ 3 integrations, no heavy async work (async work with more than 3 integrations), ≤ 5 devs → `hosted:<platform>` (direct). A platform that fails one of these is used as infrastructure under the backend chosen below |
+| `entities`, `rules`, `integrations` | backend | ≤ 5 entities, low rules, ≤ 1 integration → `three-tier` |
+| `team.teams`, `team.independent_deploys` | backend | 3+ teams that need independent deploys → `microservices` (ADR) |
+| `traffic`, `async_work`, `realtime` | backend | spiky or low traffic, no long jobs, no websockets → `serverless` |
+| — | backend | otherwise `modular-monolith` |
+| `rule_heavy_modules` | addons | `hexagonal:<module>` for each one (rich rules, or 2+ providers behind one port) |
+| `async_work` | addons | `events` |
+| `reporting_across_modules`, `read_write_ratio` | addons | `cqrs` when reports span modules or reads ≥ 10 × writes |
+| `clients`, `client_shapes_differ` | addons | `bff` when 2+ clients need different data |
+| `team.web_teams` | addons | `micro-frontends` when 3+ teams each own part of the web app |
+| `realtime`, `offline`, `compliance`, `modules` | the layers, not the shape | realtime channel (ARCHITECTURE_PATTERNS §5), the mobile offline queue, region-pinned hosting; module count sizes §2 |
+
 ## 2. Weighted matrix
 Weight each driver 1–5, score each candidate 1–5, and compute the weighted total. Show the table in the ADR.
 
@@ -45,6 +61,12 @@ Rules: one component library per app; the library is **themed by the design toke
 ## 4. Choices that need explicit justification
 Microservices · NoSQL as the primary store for relational data · a self-managed Kubernetes cluster · multiple languages in the backend · custom auth instead of a vetted library/provider · GraphQL for a single client with simple reads.
 
+**Hosted backends (Supabase, Firebase).** Fast to start, but weigh before recommending:
+- **Lock-in.** Direct mode ties the clients to the platform's SDK, auth and security rules. Supabase is Postgres underneath, so its data and SQL move; Firebase (Firestore) data and rules do not move easily. As-infrastructure mode keeps our API in front, so moving costs less.
+- **Free-tier limits.** The Supabase free tier pauses inactive projects and has no point-in-time recovery; Firebase's free tier caps reads, writes and functions. Production needs a paid tier: a recurring cost for the client.
+- **Data region.** Pick the project's region at creation; moving it later means a new project and a migration.
+- **Managed databases only** (Neon, PlanetScale, RDS, Cloud SQL, …) are a hosting choice, not an architecture: the backend style stays the same and `DATABASE_URL` points at the local Docker Postgres in development.
+
 ## 5. Hosting fit (`deploy.target`)
 | Target | Good fit | Watch out for |
 |---|---|---|
@@ -63,6 +85,8 @@ Microservices · NoSQL as the primary store for relational data · a self-manage
 | Database | … | | | |
 | Mobile (if any) | … | | | |
 | Hosting | … | | | |
+| Hosted backend (only when one is proposed or wanted) | Supabase · Firebase · none; direct or as infrastructure | | | monthly cost at launch and at the PRD scale, free-tier limits, lock-in, data region |
 - Write for a business reader: what each choice means for cost, speed of delivery, hiring and maintenance, not framework internals.
 - If the client's preference differs from the recommendation, show both columns and the deciding driver. If their stack can't meet a must-have, say which one and what would change.
+- **A hosted backend is a business question at G1** (a vendor, a recurring cost and lock-in): one question with the platform, the monthly cost, the free-tier limits, the lock-in and the region, and the recommendation. The client confirms it with the stack.
 - After G1: the stack ADR records `accepted (g1, <date>) · confirmed by <human>`, with the client's preference and any accepted risk. Changing the confirmed stack later is a change request on g1 (a major decision).

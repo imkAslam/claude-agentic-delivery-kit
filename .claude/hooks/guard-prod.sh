@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse (Bash): enforces "deploys only through CI" and the G3 production gate.
-#  - always blocks: local deploy/apply/submit CLIs, destructive git (force push, reset --hard, clean -f, --no-verify),
+#  - always blocks: local deploy/apply/submit CLIs (including supabase db push, supabase functions deploy and
+#    firebase deploy), destructive git (force push, reset --hard, clean -f, --no-verify),
 #    migrations against non-local databases, and direct writes to the run state file
 #  - blocks direct pushes to the protected branches (main/default, develop) once they exist on the remote: they change only through a PR/MR
 #  - blocks production pipeline triggers and release-tag pushes unless gate g3 is approved with matching hashes
@@ -80,6 +81,11 @@ while IFS= read -r seg; do
   printf '%s' "$low" | grep -Eq '^kubectl[[:space:]](.*[[:space:]])?(apply|create|delete|replace|patch|rollout|scale|set|edit|drain|cordon|annotate|label)([[:space:]]|$)' && deny "kubectl change ('$s')"
   printf '%s' "$low" | grep -Eq '^helm[[:space:]]+(install|upgrade|uninstall|delete|rollback)' && deny "helm release change ('$s')"
   printf '%s' "$low" | grep -Eq '^(eas|eas-cli)[[:space:]]+(build|submit|update|channel:edit|branch:delete)' && deny "local EAS build/submit/update ('$s')"
+  # hosted backends: migrations, edge functions, rules and hosting deploy from CI (ship/targets/supabase.md, paas.md › Firebase)
+  printf '%s' "$low" | grep -Eq '^((pnpm|yarn|bun)[[:space:]]+)?supabase([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+(db[[:space:]]+push|functions[[:space:]]+deploy)([[:space:]]|$)' \
+    && deny "local Supabase deploy ('$s')" "Migrations and edge functions reach a Supabase project only through the CI deploy job. Locally, 'supabase migration up', 'supabase db diff' and 'supabase gen types' are fine."
+  printf '%s' "$low" | grep -Eq '^((pnpm|yarn|bun)[[:space:]]+)?firebase([[:space:]]+[^[:space:]]+)*[[:space:]]+(deploy|hosting:channel:deploy)([[:space:]]|$)' \
+    && deny "local Firebase deploy ('$s')" "Rules, functions and hosting deploy only through the CI deploy job. Locally, the emulators (started by the orchestrator) are fine."
   printf '%s' "$low" | grep -Eq '^docker[[:space:]]+(push|(-h|--host|--context)[[:space:]])' && deny "docker push or remote docker host"
   printf '%s' "$seg" | grep -Eq 'DOCKER_HOST=(ssh|tcp)://' && deny "remote docker host"
   printf '%s' "$low" | grep -Eq '^ssh[[:space:]].*(docker|compose|systemctl|kubectl|helm|deploy|migrate|psql|mysql)' && deny "remote deploy/ops over ssh"

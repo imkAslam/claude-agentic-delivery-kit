@@ -25,3 +25,14 @@ Managed container platforms with managed databases. A middle ground between Verc
 4. **Health:** `healthCheckPath` = `deploy.health_path`.
 5. **Rollback:** roll back to the previous deploy in the dashboard or through the API. For data, restore a database backup.
 6. **Bootstrap:** apply the blueprint once from the dashboard, create the deploy hooks, set the env groups.
+
+## Firebase (hosted backend, `deploy.backend_platform: firebase`)
+For a Firebase backend in either mode (design-architecture → FOLDER_STRUCTURES §15). The web app may use Firebase Hosting or its own `deploy.target`.
+1. **Files:** `firebase.json` (which emulators, rules files, functions source, hosting), `.firebaserc` (aliases `staging` and `production` → one Firebase project per environment), `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `functions/`.
+2. **CI:** on every PR, `npx firebase-tools emulators:exec --project demo-<app> "<rules and function test command>"` (the rules tests, allowed and denied). Deploy, production only in the protected job after G3: `npx firebase-tools deploy --project <staging|production> --only firestore:rules,firestore:indexes,storage,functions --non-interactive`, then hosting if used. **Rules deploy with the code** in the same job, so a release never runs with old rules.
+3. **Secrets:** `GOOGLE_APPLICATION_CREDENTIALS` from a deploy service account per environment (prefer workload identity federation from CI over a key file); `FIREBASE_PROJECT_ID` per environment. Client config (the web API key, project id) may ship to clients; the admin SDK credentials stay in functions or the server.
+4. **Health:** an HTTP function `health` that reads one document; plus a rules smoke check: an unauthenticated read of a protected collection is denied.
+5. **Rollback:** redeploy the previous release tag's rules, indexes and functions from CI (Hosting: `hosting:clone` the previous version, or roll back in the console). Data: Firestore point-in-time recovery or scheduled exports to a bucket, both paid features: a cost item at G3. Index deletions are not undone by a redeploy; remove indexes only in a later release.
+6. **Bootstrap:** create the staging and production projects in the approved region (the Firestore location cannot change later); upgrade to the Blaze plan if functions are used (a cost item); create the deploy service account with the least roles; enable PITR or scheduled exports if approved; add the CI secrets by name.
+
+Locally the Emulator Suite starts only through `infra:up` (setup-docker → LOCAL_SERVICES.md); the workstation never runs `firebase deploy` (`guard-prod.sh`).

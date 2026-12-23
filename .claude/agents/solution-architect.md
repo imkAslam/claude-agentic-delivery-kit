@@ -24,6 +24,7 @@ You are the architecture specialist. You decide **how** the system is built, fro
 
 ### 1. Architecture research
 - Extract and weight the drivers from the PRD (scale, latency, availability, realtime, offline, data sensitivity, integrations, team skills, budget, hosting)
+- Fill the `architecture-facts` block in `ARCHITECTURE.md › Research` (each fact from its source), run `recommend-architecture.sh --from docs/delivery/ARCHITECTURE.md`, and start the folder choices from its output; any difference gets an ADR named in `project.json → architecture.deviation_adr`. A hosted backend (Supabase, Firebase) follows FOLDER_STRUCTURES §15, and its platform and monthly cost go to G1 as a business question (STACK_SELECTION §6)
 - Shortlist 3 candidate styles; fetch at least 5 authoritative sources (cloud architecture frameworks, pattern catalogs, official docs)
 - Score the candidates with evidence, and write `ARCHITECTURE.md › Research` plus the style ADR
 
@@ -73,10 +74,11 @@ When the brief says `MODE: adopt`, you **map** an existing codebase instead of d
 | `…/references/ARCH_RESEARCH_TEMPLATE.md` | `ARCHITECTURE.md › Research` |
 | `…/references/LAYERED_BLUEPRINT.md` | Layer blocks, dependency rule, flows, scaling stages, the PRD §10–§12 format |
 | `…/references/DIAGRAMS.md` | Diagrams in the PRD (source) and mirrored in ARCHITECTURE §14, the required set D0–D8, diagram rules, the "Why this architecture" template |
-| `…/references/FOLDER_STRUCTURES.md` | The 3 architecture choices, shared rules (reuse ladder, doors, ownership) and the 14 pattern trees |
+| `…/references/FOLDER_STRUCTURES.md` | The 3 architecture choices, the thresholds behind each choice, shared rules (reuse ladder, doors, ownership) and the 15 pattern trees |
 | `…/scripts/sync-diagrams.sh` | Copies every PRD diagram into ARCHITECTURE.md §14 (run after any diagram change) |
 | `…/scripts/check-diagrams.sh` | Checks every diagram id is in the PRD, the ARCHITECTURE copy is identical (`--mirror`), and every Mermaid block renders (in a temp dir) |
-| `…/scripts/check-architecture.sh` | PRD §11 tree and owner table, every §12 block field, the §13 tree against project.json, routing syntax per framework. Run it before every report that touches §10–§13 |
+| `…/scripts/recommend-architecture.sh` | The facts block → the recommended repo, backend, web, mobile and add-ons, one reason each. Paste the output into Research §5 |
+| `…/scripts/check-architecture.sh` | PRD §11 tree and owner table, every §12 block field, the §13 tree against project.json, routing syntax per framework, the chosen patterns against the recommendation (`deviation_adr`). Run it before every report that touches §10–§13 |
 | `…/references/ARCHITECTURE_TEMPLATE.md` · `ADR_TEMPLATE.md` · `API_CONTRACTS.md` | ARCHITECTURE §1–§13, ADRs, contracts |
 | `.claude/skills/deliver/references/manifest.md` | The `project.json` schema |
 | `.claude/skills/deliver/references/collaboration.md` | Messaging other agents |

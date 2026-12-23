@@ -52,6 +52,7 @@ user-invocable: false
 - [ ] Migrations are safe (backward compatible, reversible or documented) and owned by backend.
 - [ ] Logs are structured, with no PII or secrets.
 - [ ] Tests use the shared test database (`TEST_DATABASE_URL`, one database per worker copied from the template; `setup-docker` → TEST_DATABASE.md). No test, fixture or test script starts a container (`docker run`, Testcontainers, `compose up`).
+- [ ] Hosted backend (`hosted:*` or `deploy.backend_platform`): the `service_role` key or admin SDK appears only in edge functions, Cloud Functions or server code, never under the web or mobile paths or in a public env variable; every edge function authenticates the caller and re-checks ownership before using it; writes that span tables run in one database function or edge function, not as several client calls.
 
 ## API (architect-reviewer on contracts; backend-reviewer on implementations)
 - [ ] Every operation follows ARCHITECTURE.md › API conventions (naming, methods, status codes, the standard error body with stable codes)
@@ -79,6 +80,7 @@ user-invocable: false
 - [ ] Every new FK and filter/join/sort column is indexed; hot queries checked with EXPLAIN; no N+1; keyset pagination for large lists.
 - [ ] Transactions are short; concurrency is handled (optimistic version, atomic updates, row locks); side effects go through the outbox.
 - [ ] Tenant scoping on every tenant-owned query (and RLS where the model requires it).
+- [ ] Hosted backend (direct mode): every new table enables RLS in the migration that creates it and has the policies the RLS policy matrix lists (deny by default, one role and operation per policy); each policy has a pgTAP test, allowed and denied; the generated DB types are regenerated in the same change.
 - [ ] Naming follows the conventions; money isn't stored as float; timestamps are timestamptz in UTC.
 - [ ] Personal and sensitive columns are handled per the classification (encryption, masking, retention); no PII in logs or seeds.
 
