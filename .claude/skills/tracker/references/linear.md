@@ -19,4 +19,4 @@ Requires a connected Linear MCP server. Find its tools by searching the availabl
 
 ## Notes
 - Create the tickets in dependency order, so the blocking relations can reference existing issues.
-- Still mirror every ticket to `docs/delivery/PLAN.md › Tickets` (id, title, role, milestone, status, tracker_ref). That file goes into the G2 package.
+- Still keep every ticket's file in `docs/delivery/tickets/` (local.md: content + generated status block, with `tracker_ref`) and its row in the index `PLAN.md › Tickets`. They go into the G2 package.

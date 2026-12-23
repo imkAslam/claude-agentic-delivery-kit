@@ -191,7 +191,7 @@ Step ids come from `.claude/skills/deliver/references/workflow.md`, the source o
 | `design-fork` (parallel) | database-architect, api-designer, integration-engineer, uiux-agent ⇄ design-reviewer, qa-agent, devops-engineer ⇄ architect-reviewer | `DATA-MODEL.md`, machine-readable contracts + `ARCHITECTURE.md › API conventions`, `ARCHITECTURE.md › Integrations`, `DESIGN.md › UX`, `DESIGN.md › Brand`, `tokens.json`, `DESIGN.md › Components`, mockups (HTML → PNG), brand assets, `PLAN.md › Test cases`, `ARCHITECTURE.md › Operations`, `LOCAL_SERVICES.md` |
 | `design-join` | architect-reviewer (alignment) | Cross-checks contracts, data model, UI, tests and DevOps for consistency |
 | `prd-sync` | solution-architect | Diagram refinements folded back into the PRD (a change request you approve) |
-| `planning` | delivery-planner | `PLAN.md › Milestones`, `PLAN.md › Tickets` (single-role, parallel-safe tickets with dependencies), `PLAN.md › Quality`, tracker tickets |
+| `planning` | delivery-planner | `PLAN.md › Milestones`, one file per ticket in `docs/delivery/tickets/` (single-role, parallel-safe tickets with dependencies; each with a live status block) indexed in `PLAN.md › Tickets`, `PLAN.md › Quality`, tracker tickets |
 | `docs-plan` | docs-writer | docs/delivery/PLAN.md › Features with milestones and tickets, `docs/database/DATABASE.md` |
 | `g2` | **you** | **"Approve the plan and start coding?"** Freezes the contracts, the data model and the design |
 

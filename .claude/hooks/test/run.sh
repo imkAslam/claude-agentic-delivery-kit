@@ -614,13 +614,13 @@ pg init; [ -f "$PP" ] && grep -q '<!-- progress:begin -->' "$PP" && grep -q '▶
 pg set-step plan planning; pg milestone ms-1
 pg ticket add T-001 backend ms-1 "Backend foundation" --type chore --size S --checklist "scaffold|health|test database"
 pg ticket add T-002 backend ms-1 "Auth API" T-001 --size L --checklist "signup|login|reset"
-grep -q 'T-002 · backend · Auth API — \*\*ready\*\* · checklist 0/3' "$PP" && grep -q '▶ Milestones and tickets' "$PP"; yes $? "a new ticket appears on the board at once, with its checklist"
+grep -q 'T-002\](tickets/T-002-auth-api.md) · backend · Auth API — \*\*ready\*\* · checklist 0/3' "$PP" && grep -q '▶ Milestones and tickets' "$PP"; yes $? "a new ticket appears on the board at once, with its checklist"
 pg ticket tick T-002 1,2; [ $c -eq 0 ] && grep -q 'checklist 2/3' "$PP"; yes $? "ticking checklist items updates the board"
 pg ticket tick T-002 7; [ $c -ne 0 ]; yes $? "a checklist item that does not exist is refused"
 pg ticket set T-002 checklist "signup|login|reset|logout"; grep -q 'checklist 2/4' "$PP"; yes $? "re-planning the checklist keeps the ticks of unchanged items"
-pg ticket status T-001 in_progress; grep -q 'T-001 · backend · Backend foundation — \*\*in progress\*\*' "$PP"; yes $? "a status change shows on the board"
+pg ticket status T-001 in_progress; grep -q 'T-001\](tickets/T-001-backend-foundation.md) · backend · Backend foundation — \*\*in progress\*\*' "$PP"; yes $? "a status change shows on the board"
 pg ticket add T-003 backend ms-1 "Login error not shown" --type bug --of T-002 --severity P2
-grep -q '^  - \[ \] T-003 · bug P2 · backend' "$PP"; yes $? "a bug is listed under its original ticket"
+grep -q '^  - \[ \] \[T-003\](tickets/T-003-login-error-not-shown.md) · bug P2 · backend' "$PP"; yes $? "a bug is listed under its original ticket"
 pg progress --check; [ $c -eq 0 ]; yes $? "progress --check passes when the board matches the state"
 sed -i.bak 's/checklist 2\/4/checklist 4\/4/' "$PP"; pg progress --check; [ $c -eq 1 ]; yes $? "progress --check fails after a hand edit of the board"
 pg progress; pg progress --check; [ $c -eq 0 ]; yes $? "progress rewrites the board from the state"
@@ -790,6 +790,29 @@ check "blocks firebase deploy"                         2 guard-prod.sh "$(bash_j
 check "allows supabase gen types"                      0 guard-prod.sh "$(bash_json "supabase gen types typescript --local")"
 check "allows supabase db diff"                        0 guard-prod.sh "$(bash_json "supabase db diff -f add_orders")"
 check "allows firebase emulators:start"                0 guard-prod.sh "$(bash_json "firebase emulators:start --only firestore")"
+
+echo
+echo "ticket files in docs/delivery/tickets/ (one per ticket, with a generated status block)"
+TK="$TMP/ticket-files"; mkdir -p "$TK/.claude"; for part in agents hooks rules skills settings.json; do cp -R "$KIT/$part" "$TK/.claude/"; done
+( cd "$TK" && git init -q )
+tk() { out=$(cd "$TK" && env -u DELIVERY_PROGRESS CLAUDE_PROJECT_DIR="$TK" bash "$TK/.claude/skills/deliver/scripts/delivery-state.sh" "$@" 2>&1); c=$?; }
+TD="$TK/docs/delivery/tickets"
+tk init; tk set-step plan planning; tk milestone ms-1; mkdir -p "$TD"
+printf '# T-002 · backend · Auth API\n\n## Goal\nSign up and sign in.\n' > "$TD/T-002-auth-api.md"
+tk ticket add T-001 backend ms-1 "Backend foundation" --type chore --size S
+[ -f "$TD/T-001-backend-foundation.md" ] && grep -q 'ticket-status:begin' "$TD/T-001-backend-foundation.md"; yes $? "registering a ticket without a file creates its file with a status block"
+tk ticket add T-002 backend ms-1 "Auth API" T-001 --size L --checklist "signup|login"
+sed -n 2,4p "$TD/T-002-auth-api.md" | grep -q '^<!-- ticket-status:begin -->' && grep -q '^## Goal' "$TD/T-002-auth-api.md"; yes $? "the status block goes right under the planner's title, and the planner's content stays"
+tk ticket tick T-002 1; tk ticket status T-002 in_progress
+grep -q '^\*\*Status:\*\* in progress' "$TD/T-002-auth-api.md" && grep -q '^- \[x\] signup' "$TD/T-002-auth-api.md" && grep -q 'ready → in_progress' "$TD/T-002-auth-api.md"; yes $? "status, checklist ticks and history update in the ticket file"
+tk ticket add T-003 backend ms-1 "Login error not shown" --type bug --of T-002 --severity P2
+grep -q 'Bug of:\*\* \[T-002\](T-002-auth-api.md)' "$TD/T-003-login-error-not-shown.md" && grep -q 'Bugs:\*\* \[T-003\](T-003-login-error-not-shown.md)' "$TD/T-002-auth-api.md"; yes $? "a bug file and its original link to each other"
+grep -q '\[T-002\](tickets/T-002-auth-api.md)' "$TK/docs/delivery/PLAN.md"; yes $? "the PLAN.md board links each ticket to its file"
+tk progress --check; [ $c -eq 0 ]; yes $? "progress --check passes when every ticket file is current"
+sed -i.bak 's/^\*\*Status:\*\* in progress/**Status:** done/' "$TD/T-002-auth-api.md"; rm -f "$TD/T-002-auth-api.md.bak"; tk progress --check; [ $c -eq 1 ]; yes $? "progress --check fails after a hand edit of a status block"
+tk progress; tk progress --check; [ $c -eq 0 ]; yes $? "progress redraws every ticket file"
+tk approve g2 approve Human ok docs/delivery/tickets; tk ticket status T-002 in_review; tk verify g2; [ $c -eq 0 ]; yes $? "status changes never invalidate an approved ticket file"
+printf '\nEstimate: 3 days\n' >> "$TD/T-001-backend-foundation.md"; tk plan-check ms-1; printf '%s' "$out" | grep -q 'T-001-backend-foundation.md.*time estimate'; yes $? "plan-check warns about a time estimate in a ticket file"
 
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

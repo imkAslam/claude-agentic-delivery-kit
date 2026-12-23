@@ -46,16 +46,17 @@ Illegal jumps (for example `ready → done`) are rejected. `--force "<reason>"` 
 ## Operations
 | Operation | Effect |
 |---|---|
-| `create <ticket>` | Create it in the backend, record `tracker_ref`, append a row to `docs/delivery/PLAN.md › Tickets` |
+| `create <ticket>` | Write its file `docs/delivery/tickets/<ID>-<slug>.md` (every backend keeps these files), create it in the backend, record `tracker_ref` in the file, and add its row to the index `docs/delivery/PLAN.md › Tickets` |
 | `list [milestone] [status] [role]` | List tickets, filtered |
 | `get <id>` | Full ticket, including comments |
-| `create-bug <bug> --of <original>` | Create the bug ticket (bug template), link it to the original in both directions in the backend, comment on the original ("Bug T-… reported: <symptom>"), and add it to the Bugs table in `PLAN.md › Tickets` |
-| `update-status <id> <status> [note]` | Run `delivery-state.sh ticket status` first (it validates the transition), then set the status in the backend and in `PLAN.md › Tickets`, and append the change to the ticket's status history |
+| `create-bug <bug> --of <original>` | Create the bug ticket (bug template), link it to the original in both directions in the backend, comment on the original ("Bug T-… reported: <symptom>"), write its own file in `docs/delivery/tickets/`, and add its index row in `PLAN.md › Tickets` |
+| `update-status <id> <status> [note]` | Run `delivery-state.sh ticket status` first (it validates the transition), then set the status in the backend; the ticket file's status block and the PLAN.md board update themselves |
 | `comment <id> <text>` | Add a comment (findings, failure-report link, evidence links) |
 
 ## Rules
 - Status vocabulary maps onto backend states as each reference describes. The run state (`.claude/delivery/state.json`) is the cursor; the backend is what the team sees. After every operation, the orchestrator runs `delivery-state.sh ticket …` so the two match.
 - **Progress is always visible in `PLAN.md`:** every `ticket …` command redraws the generated progress board at the top of `docs/delivery/PLAN.md` (whole run + every ticket with its status and checklist count), whatever `tracker.kind` is. Nobody edits that block by hand.
+- **Every ticket is its own file** in `docs/delivery/tickets/<ID>-<slug>.md`, for every `tracker.kind`: the planner's content under a status block (status, checklist ticks, attempts, branch, agent, linked bugs, history) that the same commands regenerate (local.md).
 - Never put secrets or personal data in tickets.
 - One ticket = one role and one cohesive capability of one module (plan-delivery → sizing). Split cross-role work.
 - Every bug has a `bug_of` link (or `none` with the reason), a severity and a reproduction.

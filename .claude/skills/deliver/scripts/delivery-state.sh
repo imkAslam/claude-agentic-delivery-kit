@@ -20,6 +20,9 @@ LOG="docs/delivery/GATE-LOG.md"
 PLAN="docs/delivery/PLAN.md"
 PROGRESS_BEGIN="<!-- progress:begin -->"
 PROGRESS_END="<!-- progress:end -->"
+TICKETS="docs/delivery/tickets"
+TSTAT_BEGIN="<!-- ticket-status:begin -->"
+TSTAT_END="<!-- ticket-status:end -->"
 MAX="${DELIVERY_MAX_ROUNDS:-2}"            # review rounds per loop
 ATTEMPTS="${DELIVERY_MAX_ATTEMPTS:-3}"     # engineer attempts per ticket
 LANES="adopt understand plan build verify release done"
@@ -50,11 +53,12 @@ need_state() { [ -f "$STATE" ] || die "no run state; run: delivery-state.sh init
 in_list() { local x="$1"; shift; for i in $*; do [ "$i" = "$x" ] && return 0; done; return 1; }
 
 sha_stdin() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}'; else shasum -a 256 | awk '{print $1}'; fi; }
-# file_sha <file>: the sha256 a gate approval records. The generated progress block (PLAN.md) is left out,
-# so re-rendering progress never invalidates an approved package.
+# file_sha <file>: the sha256 a gate approval records. The generated blocks (the PLAN.md progress board and the
+# status block of each ticket file) are left out, so redrawing them never invalidates an approved package.
 file_sha() {
-  if grep -qF "$PROGRESS_BEGIN" "$1" 2>/dev/null; then
-    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" 'index($0, b) == 1 {skip = 1} !skip {print} index($0, e) == 1 {skip = 0}' "$1" | sha_stdin
+  if grep -qF -e "$PROGRESS_BEGIN" -e "$TSTAT_BEGIN" "$1" 2>/dev/null; then
+    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" -v tb="$TSTAT_BEGIN" -v te="$TSTAT_END" \
+      'index($0, b) == 1 || index($0, tb) == 1 {skip = 1} !skip {print} index($0, e) == 1 || index($0, te) == 1 {skip = 0}' "$1" | sha_stdin
   else
     sha_stdin < "$1"
   fi
@@ -101,7 +105,7 @@ PROGRESS_LANES='{
 
 # progress_render: prints the whole block, markers included
 progress_render() {
-  jq -r --argjson L "$PROGRESS_LANES" --argjson U "$(usage_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
+  jq -r --argjson L "$PROGRESS_LANES" --argjson U "$(usage_json)" --argjson F "$(ticket_files_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
     def words: {in_progress: "in progress", in_review: "in review", changes_requested: "changes requested", blocked: "BLOCKED"}[.] // .;
     def num: (ltrimstr("T-") | ltrimstr("ms-") | tonumber? // 0);
     def day: if . then .[0:10] else "" end;
@@ -123,12 +127,13 @@ progress_render() {
         | (if ($st | length) > 2 then (gate($gk; $g)) as $gs | ($gs | startswith("approved")) as $ok
              | "- [\(if $ok then "x" else " " end)] \(if $state == "now" and ($ok | not) then "▶ " else "" end)\($pause)\($st[1]) — \($gs)"
            else "- [\(if $state == "done" then "x" else " " end)] \(if $state == "now" then "▶ " else "" end)\($st[1])" end);
+      def tid($k): if $F[$k] then "[\($k)](tickets/\($F[$k]))" else $k end;
       def tline($k; $v; $ind):
         ($v.status | IN("done", "verified", "cancelled")) as $closed
         | ($v.checklist // []) as $c
         | "\($ind)- [\(if $closed then "x" else " " end)] "
-          + (if $v.status == "cancelled" then "~~\($k) · \($v.title)~~ — cancelled"
-             else "\($k) · \(if ($v.type // "") == "bug" then "bug \($v.severity // "") · " else "" end)\($v.role) · \($v.title) — **\($v.status | words)**"
+          + (if $v.status == "cancelled" then "~~\(tid($k)) · \($v.title)~~ — cancelled"
+             else "\(tid($k)) · \(if ($v.type // "") == "bug" then "bug \($v.severity // "") · " else "" end)\($v.role) · \($v.title) — **\($v.status | words)**"
                + (if ($c | length) > 0 then " · checklist \([$c[] | select(.done)] | length)/\($c | length)" else "" end)
                + (if ($v.attempts // 0) > 1 then " · attempt \($v.attempts)" else "" end)
                + (if $closed or ($v.status | IN("ready", "backlog")) then ""
@@ -224,10 +229,90 @@ progress_write() {
   rmdir "$lock" 2>/dev/null || true
 }
 
-# progress_auto: after a state change, keep the board current. Off with DELIVERY_PROGRESS=off.
+# ---- Ticket files: docs/delivery/tickets/<ID>-<slug>.md, one per ticket ------------------------------------------
+# The planner (or triage, for a bug) writes the content; this script keeps a generated status block under the title.
+
+# ticket_files_json: {"T-012": "T-012-auth-api.md", …} for the files that exist
+ticket_files_json() {
+  ls "$TICKETS" 2>/dev/null | grep -E '^[A-Za-z]+-[0-9]+(-.*)?\.md$' \
+    | jq -R 'capture("^(?<id>[A-Za-z]+-[0-9]+)") as $m | {($m.id): .}' | jq -s 'add // {}'
+}
+# ticket_file <id>: the path of the ticket's file, or nothing
+ticket_file() {
+  local x
+  for x in "$TICKETS/$1-"*.md "$TICKETS/$1.md"; do [ -f "$x" ] && { printf '%s' "$x"; return 0; }; done
+  return 0
+}
+ticket_slug() {
+  jq -r --arg i "$1" '.tickets[$i].title // ""' "$STATE" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//'
+}
+# ticket_render <id>: the status block, markers included
+ticket_render() {
+  jq -r --arg i "$1" --argjson F "$(ticket_files_json)" --arg b "$TSTAT_BEGIN" --arg e "$TSTAT_END" '
+    def words: {in_progress: "in progress", in_review: "in review", changes_requested: "changes requested", blocked: "BLOCKED"}[.] // .;
+    def link($k): if $F[$k] then "[\($k)](\($F[$k]))" else $k end;
+    .tickets[$i] as $t | ((.agents // {})["ticket:" + $i] // "") as $ag | ($t.checklist // []) as $c
+    | $b,
+      "**Status:** \($t.status | words) · **Milestone:** \($t.milestone) · **Role:** \($t.role) · **Type:** \($t.type // "feature")"
+        + (if $t.size then " · **Size:** \($t.size)" else "" end) + (if $t.severity then " · **Severity:** \($t.severity)" else "" end),
+      "**Checklist:** " + (if ($c | length) > 0 then "\([$c[] | select(.done)] | length)/\($c | length)" else "—" end)
+        + " · **Attempts:** \($t.attempts // 0)" + (if $t.branch then " · **Branch:** `\($t.branch)`" else "" end)
+        + (if $ag != "" then " · **Agent:** \($ag[0:8])" else "" end),
+      "**Depends on:** " + ((($t.depends_on // []) | map(link(.)) | join(", ")) as $d | if $d == "" then "—" else $d end)
+        + (if $t.bug_of then " · **Bug of:** \(link($t.bug_of))" else "" end)
+        + (if (($t.bugs // []) | length) > 0 then " · **Bugs:** " + ($t.bugs | map(link(.)) | join(", ")) else "" end),
+      (if ($c | length) > 0 then "", ($c[] | "- [\(if .done then "x" else " " end)] \(.item)") else empty end),
+      "",
+      "<details><summary>Status history (\(($t.history // []) | length) changes)</summary>",
+      "",
+      "| When (UTC) | Change | Note |",
+      "|---|---|---|",
+      (($t.history // [])[] | "| \(.ts[0:16] | sub("T"; " ")) | \(.from // "new") → \(.to) | \(((.note // "") + (if .forced then " (forced: \(.forced))" else "" end)) | gsub("[|\n]"; " ")) |"),
+      "",
+      "</details>",
+      "",
+      "_Generated by delivery-state.sh after every change. Edit the rest of this file, never this block._",
+      $e' "$STATE"
+}
+# ticket_write <id> [--check]: creates the file when it is missing (title + a scope placeholder), then writes or
+# replaces the status block under the title. --check returns 1 when the file is missing or its block is stale.
+ticket_write() {
+  local id="$1" mode="${2:-}" f block tmp slug title
+  [ "$(jq -r --arg i "$id" 'if .tickets[$i] then "y" else "" end' "$STATE")" = "y" ] || return 0
+  f=$(ticket_file "$id")
+  if [ "$mode" = "--check" ]; then
+    [ -n "$f" ] || { echo "tickets: $id has no file in $TICKETS"; return 1; }
+    [ "$(awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" 'index($0, b) == 1 {on = 1} on {print} index($0, e) == 1 {on = 0}' "$f")" = "$(ticket_render "$id")" ] && return 0
+    echo "tickets: $f is out of date"; return 1
+  fi
+  if [ -z "$f" ]; then
+    mkdir -p "$TICKETS"; slug=$(ticket_slug "$id"); f="$TICKETS/$id${slug:+-$slug}.md"
+    title=$(jq -r --arg i "$id" '.tickets[$i] | "\(.role) · \(.title)"' "$STATE")
+    printf '# %s · %s\n\n## Scope\n(to be written by the planner, or by triage for a bug: plan-delivery → TICKET_TEMPLATE.md)\n' "$id" "$title" > "$f"
+  fi
+  block=$(ticket_render "$id") || return 1
+  tmp=$(mktemp "${f}.XXXXXX")
+  if grep -qF "$TSTAT_BEGIN" "$f"; then
+    BLOCK="$block" awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" \
+      'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$f" > "$tmp"
+  elif grep -q '^# ' "$f"; then
+    BLOCK="$block" awk '{print} !done && /^# / {print ""; print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
+  else
+    { printf '%s\n\n' "$block"; cat "$f"; } > "$tmp"
+  fi
+  mv "$tmp" "$f"
+}
+
+# progress_auto [<ticket-id>]: after a state change, keep the board and the changed ticket's file current
+# (and the file of the ticket a bug belongs to). Off with DELIVERY_PROGRESS=off.
 progress_auto() {
   [ "${DELIVERY_PROGRESS:-on}" != "off" ] || return 0
   [ -f "$STATE" ] || return 0
+  if [ -n "${1:-}" ]; then
+    ticket_write "$1" >/dev/null 2>&1 || true
+    local of; of=$(jq -r --arg i "$1" '.tickets[$i].bug_of // empty' "$STATE" 2>/dev/null)
+    [ -z "$of" ] || ticket_write "$of" >/dev/null 2>&1 || true
+  fi
   progress_write >/dev/null 2>&1 || true
 }
 
@@ -352,9 +437,10 @@ delivery-state.sh <command> [args]
   ticket set <id> <branch|tracker_ref|title|size|checklist> <value>
                                                checklist: "<item>|<item>" replaces the items (unchanged items keep their tick)
   ticket tick <id> <n>[,<n>...] [--undo]       tick checklist items (from the engineer's CHECKLIST line); shows n/total
-  progress [--check|--print]                   rewrite the progress board at the top of docs/delivery/PLAN.md (done
-                                               automatically after every change; DELIVERY_PROGRESS=off turns that off);
-                                               --check exits 1 when the board is out of date; --print shows it only
+  progress [--check|--print]                   rewrite the progress board at the top of docs/delivery/PLAN.md and the status
+                                               block of every ticket file in docs/delivery/tickets/ (created when missing);
+                                               done automatically after every change (DELIVERY_PROGRESS=off turns that off);
+                                               --check exits 1 when the board or a ticket file is out of date; --print shows the board
   branch milestone <ms-n>                      create develop from the default branch if missing; refuse while the previous
                                                milestone is not merged into develop; create ms-<n>/integration from develop
   branch ticket <id> [--base <branch>]         name, create and record the ticket branch: feature|chore|spike|bugfix/<id>-<slug>
@@ -392,7 +478,7 @@ log_msg() { # messages live in the run state; the file is only kept up for older
   printf '| %s | %s | %s | %s | %s | %s | %s |\n' "$(now)" "$1" "$2" "$3" "$4" "$5" "$(printf '%s' "$6" | tr '\n|' '  ')" >> "$MSG_LOG"
 }
 
-cmd="${1:-help}"; shift || true
+cmd="${1:-help}"; A1="${2:-}"; A2="${3:-}"; shift || true
 case "$cmd" in
   init)
     mode="new"
@@ -901,6 +987,13 @@ EOF
         on && tolower($0) ~ /([0-9] ?(ticket-|person-)?(days?|hours?|weeks?)([^a-z]|$))|ticket-days|person-(days|weeks)/ {
           printf "WARN\t%s line %d has a time estimate (size by content, never by time): %s\n", FILENAME, NR, substr($0, 1, 90) }' "$PLAN" | head -5
     fi
+    for tf in "$TICKETS"/*.md; do
+      [ -f "$tf" ] || continue
+      awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" '
+        index($0, b) == 1 {skip = 1} index($0, e) == 1 {skip = 0; next} skip {next}
+        tolower($0) ~ /([0-9] ?(ticket-|person-)?(days?|hours?|weeks?)([^a-z]|$))|ticket-days|person-(days|weeks)/ {
+          printf "WARN\t%s line %d has a time estimate (size by content, never by time): %s\n", FILENAME, FNR, substr($0, 1, 90) }' "$tf"
+    done | head -5
     printf '%s\n' "$res" | grep -q '^FAIL' && exit 1
     exit 0
     ;;
@@ -986,9 +1079,14 @@ EOF
   progress)
     need_state
     case "${1:-}" in
-      --check) progress_write --check ;;
+      --check)
+        rc=0; progress_write --check || rc=1
+        for t in $(jq -r '.tickets | keys[]' "$STATE"); do ticket_write "$t" --check || rc=1; done
+        [ "$rc" -eq 0 ] && echo "tickets: up to date"; exit "$rc" ;;
       --print) progress_render ;;
-      "") progress_write; echo "progress: $PLAN updated" ;;
+      "") progress_write
+          n=0; for t in $(jq -r '.tickets | keys[]' "$STATE"); do ticket_write "$t" && n=$((n + 1)); done
+          echo "progress: $PLAN and $n ticket file(s) in $TICKETS updated" ;;
       *) die "usage: progress [--check|--print]" ;;
     esac
     ;;
@@ -996,7 +1094,11 @@ EOF
   *) usage; exit 1 ;;
 esac
 
-# every change to the run is shown in PLAN.md right away (the progress board)
+# every change to the run is shown right away: the PLAN.md progress board and the changed ticket's file
 case "$cmd" in
-  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|fail|ticket|msg|note|round-reset) progress_auto ;;
+  ticket) case "$A1" in add|status|tick|set|attempt) progress_auto "$A2" ;; *) progress_auto ;; esac ;;
+  fail) progress_auto "$A1" ;;
+  branch) case "$A1" in ticket|handover) progress_auto "$A2" ;; esac ;;
+  agent) case "$A1:$A2" in set:ticket:*) progress_auto "${A2#ticket:}" ;; esac ;;
+  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|round-reset) progress_auto ;;
 esac

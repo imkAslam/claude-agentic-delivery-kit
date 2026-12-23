@@ -27,7 +27,7 @@ One role, size S/M, AC/TC/contract/owned-path references, explicit `depends_on`,
 Tickets in the same milestone with no dependency share no files. Shared files get their own sequenced ticket for their owner.
 
 ### 4. Publishing
-Create the tickets through the tracker adapter in dependency order, and keep `PLAN.md › Tickets` in sync.
+Write each ticket as its own file in `docs/delivery/tickets/` (TICKET_TEMPLATE.md), create them through the tracker adapter in dependency order, and keep the index `PLAN.md › Tickets` in sync. Never write inside a file's generated status block.
 
 ### 5. Quality and release plan
 Test levels, detected tools only, thresholds, release criteria and rollback expectations.
@@ -47,7 +47,7 @@ In an adopt run (state `Mode: adopt`), you plan **increments**: tickets only for
 | `…/plan-delivery/references/QUALITY_RELEASE_PLAN_TEMPLATE.md` | `PLAN.md › Quality` |
 | `tracker` skill + `references/{local,linear,github}.md` | Publishing tickets |
 | Reads | PRD, ARCHITECTURE, contracts, DESIGN.md › UX, PLAN.md › Test cases, ARCHITECTURE.md › Operations, `project.json`, SYSTEM-PROFILE |
-| Writes | `PLAN.md › Milestones`, `PLAN.md › Tickets`, `PLAN.md › Quality` |
+| Writes | `PLAN.md › Milestones`, `PLAN.md › Tickets` (the index), `PLAN.md › Quality`, `docs/delivery/tickets/<ID>-<slug>.md` (one file per ticket, below its status block) |
 
 ## Decision Framework
 - **Split a ticket when** it touches two roles, more than one module, more than about 8 operations or 6 screens, or more than about 15 AC.
