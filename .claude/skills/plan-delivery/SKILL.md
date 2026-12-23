@@ -40,7 +40,7 @@ Use [TICKET_TEMPLATE.md](references/TICKET_TEMPLATE.md). Planning rules:
 5. Contract consumers depend on the contract being frozen at G2, not on the backend implementation. They build against the generated mocks, so frontend and backend can run in parallel.
 
 ### Step 3: Publish
-Create the tickets through the **tracker** skill (`project.json → tracker.kind`) in dependency order. Record each `tracker_ref` in `PLAN.md › Tickets`. The orchestrator then registers them with `delivery-state.sh ticket add <id> <role> <ms> "<title>" <deps> --type <type> --size <S|M|L>`. Statuses then move only along the lifecycle in the `tracker` skill.
+Create the tickets through the **tracker** skill (`project.json → tracker.kind`) in dependency order. Record each `tracker_ref` in `PLAN.md › Tickets`. The orchestrator then registers them with `delivery-state.sh ticket add <id> <role> <ms> "<title>" <deps> --type <type> --size <S|M|L> --paths "<globs>" --checklist "<item>|<item>"` (the checklist items exactly as in the ticket). Every registration and status change redraws the **progress board** at the top of `PLAN.md`, so the human always sees each ticket's status and checklist progress there. Leave the `<!-- progress:begin/end -->` block alone. Statuses then move only along the lifecycle in the `tracker` skill.
 
 ### Step 4: Quality and release plan
 Use [QUALITY_RELEASE_PLAN_TEMPLATE.md](references/QUALITY_RELEASE_PLAN_TEMPLATE.md): the definition of done, test levels for each milestone, only the quality and security tools that were detected, thresholds, release criteria and rollback expectations.

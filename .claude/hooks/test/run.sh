@@ -604,5 +604,37 @@ out=$(bash "$DB/logo-board.sh" "$LB/board.html" "$LB/a.svg" --brand "#4338ca" --
 out=$(bash "$DB/logo-board.sh" "$LB/board.html" "$LB/missing.svg" 2>&1); c=$?; [ $c -eq 2 ]; yes $? "the logo board refuses a missing mark"
 out=$(bash "$DB/wordmark.sh" "$LB/no-font.ttf" "Demo" "$LB/w.svg" 2>&1); c=$?; [ $c -eq 2 ]; yes $? "the wordmark tool refuses a missing font file"
 
+echo
+echo "progress board in PLAN.md (generated from the run state), checklists, time words, messages"
+PR="$TMP/progress"; mkdir -p "$PR/.claude"; for part in agents hooks rules skills settings.json; do cp -R "$KIT/$part" "$PR/.claude/"; done
+( cd "$PR" && git init -q )
+pg() { out=$(cd "$PR" && env -u DELIVERY_PROGRESS CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" "$@" 2>&1); c=$?; }
+PP="$PR/docs/delivery/PLAN.md"
+pg init; [ -f "$PP" ] && grep -q '<!-- progress:begin -->' "$PP" && grep -q '▶ Read the client evidence' "$PP"; yes $? "init writes the board into PLAN.md with the whole run and the current step"
+pg set-step plan planning; pg milestone ms-1
+pg ticket add T-001 backend ms-1 "Backend foundation" --type chore --size S --checklist "scaffold|health|test database"
+pg ticket add T-002 backend ms-1 "Auth API" T-001 --size L --checklist "signup|login|reset"
+grep -q 'T-002 · backend · Auth API — \*\*ready\*\* · checklist 0/3' "$PP" && grep -q '▶ Milestones and tickets' "$PP"; yes $? "a new ticket appears on the board at once, with its checklist"
+pg ticket tick T-002 1,2; [ $c -eq 0 ] && grep -q 'checklist 2/3' "$PP"; yes $? "ticking checklist items updates the board"
+pg ticket tick T-002 7; [ $c -ne 0 ]; yes $? "a checklist item that does not exist is refused"
+pg ticket set T-002 checklist "signup|login|reset|logout"; grep -q 'checklist 2/4' "$PP"; yes $? "re-planning the checklist keeps the ticks of unchanged items"
+pg ticket status T-001 in_progress; grep -q 'T-001 · backend · Backend foundation — \*\*in progress\*\*' "$PP"; yes $? "a status change shows on the board"
+pg ticket add T-003 backend ms-1 "Login error not shown" --type bug --of T-002 --severity P2
+grep -q '^  - \[ \] T-003 · bug P2 · backend' "$PP"; yes $? "a bug is listed under its original ticket"
+pg progress --check; [ $c -eq 0 ]; yes $? "progress --check passes when the board matches the state"
+sed -i.bak 's/checklist 2\/4/checklist 4\/4/' "$PP"; pg progress --check; [ $c -eq 1 ]; yes $? "progress --check fails after a hand edit of the board"
+pg progress; pg progress --check; [ $c -eq 0 ]; yes $? "progress rewrites the board from the state"
+printf '\n# Delivery plan\n\n## Milestones\n| ms-1 | Sign-in | critical path 3 days |\n\n# Tickets\n### T-002 · backend · Auth API\n' >> "$PP"
+pg approve g2 approve Human ok docs/delivery/PLAN.md; pg ticket status T-001 in_review; pg verify g2
+[ $c -eq 0 ] && grep -q '^### T-002 · backend · Auth API' "$PP"; yes $? "redrawing the board keeps the planner's sections and never invalidates an approved PLAN.md"
+pg plan-check ms-1; printf '%s' "$out" | grep -q 'time estimate'; yes $? "plan-check warns about a time estimate in the plan"
+pg msg add qa-agent backend-engineer info TC-1 "fyi"; pg msg add qa-agent backend-engineer question TC-2 "which code?" blocking
+pg msg add api-designer solution-architect handoff D6 "diagram"
+pg summary; printf '%s' "$out" | grep -q 'Open messages: 1 blocking, 2 other'; yes $? "the summary counts blocking messages first"
+pg set-step build dispatch; pg msg open; [ "$(printf '%s\n' "$out" | grep -c .)" -eq 2 ] && printf '%s' "$out" | grep -q BLOCKING && printf '%s' "$out" | grep -q handoff
+yes $? "moving to the next step closes non-blocking info messages, never questions or handoffs"
+before=$(cat "$PP"); out=$(cd "$PR" && DELIVERY_PROGRESS=off CLAUDE_PROJECT_DIR="$PR" bash "$PR/.claude/skills/deliver/scripts/delivery-state.sh" ticket status T-002 in_progress 2>&1)
+[ "$(cat "$PP")" = "$before" ]; yes $? "DELIVERY_PROGRESS=off leaves the board alone"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

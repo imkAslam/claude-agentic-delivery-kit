@@ -13,7 +13,7 @@ A run writes **few documents, each with one owner and a length limit.** Everythi
 | Contracts (`contracts.paths`) | api-designer | — | g2 |
 | `DESIGN.md` | **Directions** (for G1; the chosen one stays, the others are deleted after G1) · **Brand** · **UX**: flows, screen inventory, states matrix, copy · **Components**: only what differs from the UI library (uiux-agent) | 800 | g1 (Directions), g2 |
 | `tokens.json` (+ themes), `mockups/` (key screens: default + one unhappy state), `brand/` | uiux-agent | — | g2 |
-| `PLAN.md` | **Milestones** · **Tickets** (one short block per ticket: role, scope, AC ids, paths, checklist) · **Quality**: checks and thresholds · **Test cases**: one line per AC, the journeys for end-to-end (qa-agent) · **Features**: status table (docs-writer) | 400 + 12 per ticket | g2 |
+| `PLAN.md` | **Progress** (generated at the top by `delivery-state.sh` after every change: the run checklist and every ticket's status and checklist; never edited by hand) · **Milestones** · **Tickets** (one short block per ticket: role, scope, AC ids, paths, checklist) · **Quality**: checks and thresholds · **Test cases**: one line per AC, the journeys for end-to-end (qa-agent) · **Features**: status table (docs-writer) | 400 + 12 per ticket | g2 |
 | `milestones/<ms>/REVIEW.md` | **Build** (what was built) · **Tickets** (one row each: commit, verdict, commands and results) · **Checks** · **Run guide** · **Design QA** · **Performance** · **Improvement report** (orchestrator) | 200 | mbr |
 | `milestones/<ms>/screens/` | One screenshot per screen built in the milestone | — | mbr |
 | `ACCEPTANCE.md` | **Summary** · **QA** · **Open issues** · **Quality and security** · **Security audit** · **Performance** | 300 | acceptance |

@@ -55,6 +55,7 @@ Illegal jumps (for example `ready → done`) are rejected. `--force "<reason>"` 
 
 ## Rules
 - Status vocabulary maps onto backend states as each reference describes. The run state (`.claude/delivery/state.json`) is the cursor; the backend is what the team sees. After every operation, the orchestrator runs `delivery-state.sh ticket …` so the two match.
+- **Progress is always visible in `PLAN.md`:** every `ticket …` command redraws the generated progress board at the top of `docs/delivery/PLAN.md` (whole run + every ticket with its status and checklist count), whatever `tracker.kind` is. Nobody edits that block by hand.
 - Never put secrets or personal data in tickets.
 - One ticket = one role and one cohesive capability of one module (plan-delivery → sizing). Split cross-role work.
 - Every bug has a `bug_of` link (or `none` with the reason), a severity and a reproduction.
