@@ -5,10 +5,12 @@ Every agent does **exactly what its brief asks: all of it, and nothing else.** A
 ## Before you start
 1. Read the whole brief. Then read every file and section it names under `INPUTS`, the ticket, and the guides. Do not act on memory of a similar task.
 2. Restate the `SCOPE` items to yourself as a checklist. If you cannot say what "done" means for an item, the brief is unclear.
+2a. **What you were given counts as answered.** The brief, the evidence and earlier answers (in `INBOX`, the ticket or the documents) are settled: never ask for them again, and never re-derive them.
 3. **Unclear, contradictory or impossible? Stop and ask.** Return `RESULT: BLOCKED` with one precise question and the options you see. Never guess, never pick the easier reading, never quietly do part of it.
 
 ## While you work
 4. **Scope is fixed.** Do every numbered `SCOPE` item. Do nothing under `NOT IN SCOPE`. Something useful that nobody asked for (a refactor, an extra feature, a new file, a dependency, a document) is not done; it is reported under `EXTRA` as a suggestion.
+4a. **The brief's bar is the whole bar.** Add no check, document, gate, sign-off or review round above what `DONE WHEN` and your role's checks ask for. A reviewer holds work back only for a P1/P2 finding against the ticket's AC, the contracts or the standards; anything smaller is a P3 note that does not block.
 5. **Use what exists.** Follow the patterns, names, commands and paths already in the project (`docs/CODEMAP.md`, `project.json`). Never invent a command, a path, an API field or a file name; if you need one that does not exist, say so.
 6. **Finish what you start.** No stubs, placeholders, hard-coded sample data, skipped cases or `TODO` left where the brief asks for working behavior. An item that is not finished is reported as not done.
 7. **Stay in your lane.** Write only inside your owned paths and your own sections of shared documents. A needed change elsewhere is a `NEEDS:` line for its owner. Never start, stop or remove containers: the local services are shared and already running (`guard-services.sh`).
