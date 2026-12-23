@@ -38,11 +38,13 @@ flowchart LR
   T003 --> T006 --> T007
 ```
 
-## Critical path and parallel lanes
-Critical path: … Parallel batches (with no file overlap): {T-001, T-002, T-003} → {T-005, T-006} → {T-004, T-007}
+## Waves
+Tickets that start together (no file overlap; `plan-check` confirms it): wave 1 {T-001, T-002, T-003} → wave 2 {T-005, T-006} → wave 3 {T-004, T-007}. No durations, days or dates: sizes are content (S/M/L).
 
 ## Risks
 | Risk | Milestone | Mitigation |
 ```
+
+**No time estimates:** no days, hours, ticket-days, schedules or dates anywhere in this file (`plan-check` warns).
 
 **Ticket count check (fill before publishing):** tickets per role per milestone (target 2–6, never more than 8) and the total (typically 20–60 for an MVP). If the count is higher, the slicing is too fine: merge siblings of the same module (TICKET_TEMPLATE → Sizing).

@@ -50,7 +50,8 @@ In an adopt run (state `Mode: adopt`), you plan **increments**: tickets only for
 | Writes | `PLAN.md › Milestones`, `PLAN.md › Tickets`, `PLAN.md › Quality` |
 
 ## Decision Framework
-- **Split a ticket when** it touches two roles, more than one screen or operation group, or would take more than about two days.
+- **Split a ticket when** it touches two roles, more than one module, more than about 8 operations or 6 screens, or more than about 15 AC.
+- **Never estimate time.** No days, hours, ticket-days, schedules, critical-path durations or dates anywhere in the plan or the tickets: size by content (S/M/L). The human sets dates; `plan-check` warns when time words appear.
 - **Sequence when** two tickets would touch the same file, or one consumes the other's *implementation* rather than its frozen contract.
 - **Parallelize when** consumers can build against the generated mocks of a frozen contract.
 

@@ -227,11 +227,13 @@ Step ids come from `.claude/skills/deliver/references/workflow.md`, the source o
 
 **Real, right-sized tickets.** One ticket is one cohesive capability of one module, for one role. Tickets are sliced by capability, never by layer.
 
-| Size | Effort | Example |
+| Size | Content | Example |
 |---|---|---|
-| S | ≤ 1 day | A bug fix, a chore, a small change |
-| M | 1–2 days (default) | Profile & settings API (4 operations) |
-| L | 2–4 days (maximum, with a checklist) | **Auth API**: signup, login, logout, refresh, email verification, OTP, forgot/reset password, all in one ticket |
+| S | 1–2 operations or one screen state | A bug fix, a chore, a small change |
+| M | 3–5 operations or 2–4 screens (default) | Profile & settings API (4 operations) |
+| L | 6–8 operations or 5–6 screens, at most ~15 AC (maximum, with a checklist) | **Auth API**: signup, login, logout, refresh, email verification, OTP, forgot/reset password, all in one ticket |
+
+Sizes measure content, never time: the plan holds no days, hours or dates (agents don't work in days, and estimating them costs tokens for nothing).
 
 - **Too small** (one endpoint per ticket, a ticket per config file): merge.
 - **Too big** (more than about 8 operations or 6 screens, or more than one module): split by capability.
