@@ -42,6 +42,12 @@ bash ${CLAUDE_SKILL_DIR}/scripts/check-hygiene.sh --base delivery-baseline   # a
 ```
 It reports scaffold leftovers, stray files, debug output, TODOs without a ticket, unused code (through `commands.unused` when the architect pinned one), and dead links in the living docs. **You never delete another role's files.** Each finding becomes `FINDING: hygiene — <check> — <file:line> — <owning role>`; the orchestrator opens one chore ticket per owning role, fixed before `mbr`. Warnings (commented-out code, empty folders) are listed in REVIEW.md › Build. A deliberate exception goes into `project.json → hygiene.allow` with a reason (a request to the solution-architect, who owns that file).
 
+### Step 3c: Structure check (the code follows the chosen patterns)
+```bash
+bash .claude/skills/design-architecture/scripts/check-structure.sh   # project.json → architecture; exit 1 = a FAIL
+```
+It compares the real folders with the patterns the architect chose (design-architecture → FOLDER_STRUCTURES): owners for every top-level folder, deployables only in `apps/`, no catch-all packages, a door on every backend module, features in `src/features/` without barrels, the boundary lint and the copy-paste check wired into `commands.lint`. Each FAIL becomes `FINDING: structure — <path> — <owning role>` (one chore ticket per role, as for hygiene). In an adopt run (`architecture.strict: false`) it only warns; the warnings go to the BASELINE debt register.
+
 ### Step 4: Real journey
 Start the app with `bash .claude/skills/deliver/scripts/app.sh start` (it starts the one set of local services, prepares the database and waits for `dev_url`); stop it with `app.sh stop --app` afterwards (the app only: the local services keep running for everyone). If `app.sh start`, `test` or `build` does not work as a single command, that is a finding for the devops role. Walk the milestone's journey from PLAN.md › Milestones across the UI → API → database: use `commands.e2e` where QA has automated it, otherwise browser automation. Save screenshots and logs to `docs/delivery/milestones/<ms>/screens/`. Stop the dev server afterwards.
 

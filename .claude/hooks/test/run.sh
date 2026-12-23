@@ -670,5 +670,59 @@ out=$(bash "$CL" "$UF/good.svg" 2>&1); [ $? -eq 0 ]; yes $? "check-logo passes a
 out=$(bash "$CL" "$UF/bad.svg" 2>&1); c=$?; [ $c -eq 1 ] && printf '%s' "$out" | grep -q 'live <text>' && printf '%s' "$out" | grep -q '4 colours' && printf '%s' "$out" | grep -q 'not square'
 yes $? "check-logo fails live text and too many colours, and warns about a non-square viewBox"
 
+echo "check-structure (the real tree against project.json -> architecture)"
+CS="$REPO/.claude/skills/design-architecture/scripts/check-structure.sh"
+structfix() { # structfix <dir> <good|bad> [strict]: a git repo with a monorepo architecture block and a good or bad tree
+  local d="$TMP/$1" f
+  rm -rf "$d"; mkdir -p "$d/.claude"
+  git -C "$d" init -q
+  printf '{"roles":{"frontend":{"paths":["apps/web/**","packages/ui/**"],"commands":{"lint":"pnpm lint"}},"backend":{"paths":["apps/api/**"]},"devops":{"paths":[".github/**","infra/**"]},"qa":{"paths":["e2e/**"]},"mobile":{"enabled":false,"paths":["tools/**"]}},"shared_files":{"package.json":"integrator","pnpm-workspace.yaml":"integrator","turbo.json":"devops"},"commands":{"lint":"pnpm lint"},"architecture":{"repo":"monorepo","backend":"modular-monolith","web":"feature-folders","mobile":"none","addons":[],"strict":%s}}\n' "${3:-true}" > "$d/.claude/project.json"
+  if [ "$2" = good ]; then
+    for f in apps/web/src/features/cart/components/CartDrawer.tsx apps/web/src/components/ui/button.tsx apps/web/src/hooks/useDebounce.ts \
+             apps/api/src/modules/orders/index.ts apps/api/src/modules/orders/application/place-order.ts apps/api/src/shared/db/client.ts \
+             packages/ui/src/index.ts infra/docker/Dockerfile e2e/cart.spec.ts .github/workflows/ci.yml pnpm-workspace.yaml turbo.json; do
+      mkdir -p "$d/$(dirname "$f")"; echo x > "$d/$f"
+    done
+    printf '{"scripts":{"lint":"turbo run lint && depcruise apps packages && jscpd apps packages"}}\n' > "$d/package.json"
+    printf 'dist/\n' > "$d/.gitignore"; mkdir -p "$d/dist/components/features"; echo x > "$d/dist/components/features/a.js"
+  else
+    for f in apps/web/src/components/features/cart/CartDrawer.tsx apps/web/src/hooks/api/useCart.ts apps/web/src/features/cart/index.ts \
+             apps/api/src/modules/orders/orders.service.ts packages/common/index.ts services/ai/main.py tools/seed.sh; do
+      mkdir -p "$d/$(dirname "$f")"; echo x > "$d/$f"
+    done
+    printf '{"scripts":{"lint":"turbo run lint"}}\n' > "$d/package.json"
+  fi
+  git -C "$d" add -A >/dev/null 2>&1
+  [ "$2" = bad ] && { mkdir -p "$d/apps/web/src/features/cart/model"; echo x > "$d/apps/web/src/features/cart/model/cart.ts"; }   # untracked, not ignored
+  return 0
+}
+structfix struct-bad bad; out=$(bash "$CS" --root "$TMP/struct-bad" 2>&1); c=$?
+[ $c -eq 1 ] && printf '%s\n' "$out" | grep -q '^FAIL.apps/web/src/components/features/.features live in src/features' \
+  && printf '%s\n' "$out" | grep -q '^FAIL.apps/web/src/hooks/api/.a feature.s API hooks'
+yes $? "check-structure fails components/features/ and hooks/api/ in a feature-folder web app (exit 1)"
+printf '%s\n' "$out" | grep -q '^FAIL.services/.every deployable lives in apps/' && printf '%s\n' "$out" | grep -q '^FAIL.packages/common/.a catch-all package'
+yes $? "check-structure fails a root services/ folder and a catch-all package in a monorepo"
+printf '%s\n' "$out" | grep -q '^WARN.apps/api/src/modules/orders/.no door' && printf '%s\n' "$out" | grep -q '^WARN.apps/web/src/features/cart/index.ts.no barrel' \
+  && printf '%s\n' "$out" | grep -q '^FAIL.apps/web/src/features/cart/model/.use the feature'
+yes $? "check-structure warns about a module without index.ts and a feature barrel, and fails an untracked features/<f>/model/"
+printf '%s\n' "$out" | grep -q '^FAIL.tools/.no owner' && printf '%s\n' "$out" | grep -q '^WARN.*no boundary lint' && printf '%s\n' "$out" | grep -q '^WARN.*no copy-paste check'
+yes $? "check-structure fails a folder only a disabled role owns, and warns when lint runs no boundary lint or jscpd"
+structfix struct-ok good; out=$(bash "$CS" --root "$TMP/struct-ok" 2>&1); c=$?
+[ $c -eq 0 ] && ! printf '%s\n' "$out" | grep -qE '^(FAIL|WARN)' && printf '%s\n' "$out" | grep -q 'check-structure: 0 failure(s), 0 warning(s)'
+yes $? "check-structure passes a clean monorepo and skips git-ignored folders"
+structfix struct-loose bad false; out=$(bash "$CS" --root "$TMP/struct-loose" 2>&1); c=$?
+[ $c -eq 0 ] && ! printf '%s\n' "$out" | grep -q '^FAIL' && printf '%s\n' "$out" | grep -q '^WARN.services/'
+yes $? "check-structure with strict false reports every FAIL as WARN and exits 0"
+jq 'del(.architecture)' "$TMP/struct-ok/.claude/project.json" > "$TMP/struct-ok/pj" && mv "$TMP/struct-ok/pj" "$TMP/struct-ok/.claude/project.json"
+out=$(bash "$CS" --root "$TMP/struct-ok" 2>&1); c=$?; [ $c -eq 0 ] && printf '%s\n' "$out" | grep -q '^WARN.*no architecture block'
+yes $? "check-structure warns and exits 0 when project.json has no architecture block"
+out=$(bash "$CS" --bogus 2>&1); [ $? -eq 2 ]; yes $? "check-structure refuses an unknown option (exit 2)"
+archfix arch-pat good; AP="$TMP/arch-pat"
+out=$(bash "$CK" --root "$AP" 2>&1); printf '%s' "$out" | grep -q '^WARN.pattern.*no architecture block'; yes $? "check-architecture asks for the architecture block in project.json"
+jq '. + {architecture: {repo: "monorepo", backend: "modular-monolith", web: "feature-folders", mobile: "none", addons: [], strict: true}}' "$AP/.claude/project.json" > "$AP/p.json" && mv "$AP/p.json" "$AP/.claude/project.json"
+awk '{print} /^## 11\./{print "```text"; print "├── services/"; print "└── apps/web/src/components/features/cart/"; print "```"}' "$AP/docs/delivery/PRD.md" > "$AP/prd.tmp" && mv "$AP/prd.tmp" "$AP/docs/delivery/PRD.md"
+out=$(bash "$CK" --root "$AP" 2>&1); c=$?
+[ $c -eq 1 ] && printf '%s' "$out" | grep -q '^FAIL.pattern.*src/features' && printf '%s' "$out" | grep -q '^FAIL.pattern.*root services/'; yes $? "a planned tree with components/features or a root services/ folder fails the pattern check"
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]

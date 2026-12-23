@@ -6,6 +6,8 @@
 #   tree     once .claude/project.json exists: every role path and shared file appears in the ARCHITECTURE §13 tree,
 #            and every top-level folder of the tree has an owner
 #   routing  route-group folders such as (auth)/ appear only when the web stack is Next.js (ARCHITECTURE §4)
+#   pattern  once project.json exists: it names its patterns (architecture block), and the trees follow them: features in
+#            src/features (not components/features), no hooks/api, deployables only in apps/, no catch-all packages
 # Never changes a file. Exit 0 = clean (warnings allowed) · 1 = findings · 2 = usage error.
 set -uo pipefail
 
@@ -125,9 +127,29 @@ elif ! printf '%s' "$stack_text" | grep -qiE 'next\.?js'; then
     echo "$hit"
   done > "${TMPDIR:-/tmp}/arch-routes.$$"
   while IFS= read -r hit; do
-    [ -n "$hit" ] && add FAIL routing "${hit%%:*}" "route-group folders like (auth)/ are Next.js syntax and the stack is not Next.js: use the framework's own routing convention (FOLDER_STRUCTURES §A2 for React Router)"
+    [ -n "$hit" ] && add FAIL routing "${hit%%:*}" "route-group folders like (auth)/ are Next.js syntax and the stack is not Next.js: use the framework's own routing convention (FOLDER_STRUCTURES §6b for React Router)"
   done < "${TMPDIR:-/tmp}/arch-routes.$$"
   rm -f "${TMPDIR:-/tmp}/arch-routes.$$"
+fi
+
+# 5. The trees follow the chosen patterns (FOLDER_STRUCTURES)
+if [ -f "$man" ]; then
+  repo_shape=$(jq -r '.architecture.repo // empty' "$man" 2>/dev/null)
+  if [ -z "$(jq -r '.architecture // empty | tostring' "$man" 2>/dev/null)" ]; then
+    add WARN pattern "$man" "no architecture block: name the patterns (repo, backend, web, mobile, addons, strict) per deliver/references/manifest.md"
+  fi
+  trees="$tree13
+$s11"
+  printf '%s
+' "$trees" | grep -q 'components/features/' && add FAIL pattern "$arch" "features live in src/features/<feature>/, not components/features/ (FOLDER_STRUCTURES §6)"
+  printf '%s
+' "$trees" | grep -q 'hooks/api/' && add FAIL pattern "$arch" "a feature's API hooks live in src/features/<feature>/api/, not hooks/api/ (FOLDER_STRUCTURES §6)"
+  printf '%s
+' "$trees" | grep -qE '(^|[^a-z])packages/(common|helpers|misc|integrations|shared|lib)/' && add FAIL pattern "$arch" "a catch-all package: one job per package, e.g. packages/integration-<provider> (FOLDER_STRUCTURES rule 4)"
+  if [ "$repo_shape" = "monorepo" ] && printf '%s
+' "$trees" | grep -qE '^[├└│ ─]*services/'; then
+    add FAIL pattern "$arch" "a root services/ folder in a monorepo: every deployable lives in apps/ (FOLDER_STRUCTURES §4)"
+  fi
 fi
 
 printf '%s' "$out" | grep . | sort -u

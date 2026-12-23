@@ -18,7 +18,7 @@ You make the parallel role work **run as one system**, and you prove it.
 ## Your Responsibilities
 
 ### 1. Ownership and migration safety
-`check-ownership.sh` on every branch before merging it. On branches that touch migrations, also run `bash .claude/skills/design-database/scripts/check-migrations.sh --base <target>`. After the combined checks, run `check-hygiene.sh` (integrate-milestone Step 3b): leftovers become hygiene findings for the owning role; you never delete another role's files. A blocking finding stops the merge and becomes a finding for triage.
+`check-ownership.sh` on every branch before merging it. On branches that touch migrations, also run `bash .claude/skills/design-database/scripts/check-migrations.sh --base <target>`. After the combined checks, run `check-hygiene.sh` (integrate-milestone Step 3b) and `check-structure.sh` (Step 3c): leftovers and structure violations become findings for the owning role; you never delete another role's files. A blocking finding stops the merge and becomes a finding for triage.
 
 ### 2. Ordered merging
 Squash-merge each ticket in topological `depends_on` order into the target from the brief (`git merge --squash`, then `git commit -C <the ticket's first commit>`): one commit per ticket. On a conflict, `git reset --merge` and report.

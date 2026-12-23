@@ -1,6 +1,6 @@
 # Next.js guide (App Router)
 
-With: REACT.md (components, state, hooks), TYPESCRIPT.md, FORMS_AND_VALIDATION.md, PERFORMANCE.md, and the folder tree in design-architecture → FOLDER_STRUCTURES.md §A1. Versions are pinned in `PROJECT.md`; where a default differs between versions (caching, async request APIs), follow the pinned version's documentation.
+With: REACT.md (components, state, hooks), TYPESCRIPT.md, FORMS_AND_VALIDATION.md, PERFORMANCE.md, and the folder tree in design-architecture → FOLDER_STRUCTURES.md §6 and §6a. Versions are pinned in `PROJECT.md`; where a default differs between versions (caching, async request APIs), follow the pinned version's documentation.
 
 **Baseline:** Next.js 15 or newer, App Router only. **Upstream docs:** https://nextjs.org/docs/app. The exact version is pinned in `PROJECT.md`; when it is newer than this baseline, check the upstream release notes for changes to the rules below before the first ticket.
 
@@ -60,4 +60,4 @@ Component tests per REACT.md. Server Actions and Route Handlers get tests for va
 - [ ] Caching and revalidation are explicit; no per-user data in a shared cache.
 - [ ] Error layers present (global, group, section, not-found); loading states match the mockups.
 - [ ] Public routes have metadata; images use `next/image`, fonts use `next/font`.
-- [ ] Routes come from the route constants; folders follow FOLDER_STRUCTURES §A1.
+- [ ] Routes come from the route constants; folders follow FOLDER_STRUCTURES §6 and §6a (features in `src/features/`, no barrels, shared homes reused).

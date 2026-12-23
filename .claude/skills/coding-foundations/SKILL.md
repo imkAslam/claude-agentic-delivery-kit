@@ -25,6 +25,7 @@ The solution-architect lists them per role in `.claude/project.json → roles.<r
 | [REALTIME.md](references/REALTIME.md) | Only when the architecture has a realtime channel: SSE vs WebSockets vs WebRTC, event contracts, auth, reconnect and resync, scaling out |
 | [WORKERS.md](references/WORKERS.md) | CPU-heavy or long-running work: web workers, worker-thread pools, when a durable job queue is the right tool |
 | [MOTION_AND_3D.md](references/MOTION_AND_3D.md) | Every UI with motion: where motion goes, the technique per need (CSS, Motion, View Transitions, scroll-driven, GSAP, Lottie, Reanimated), smoothness rules, and optimized Three.js when 3D is in scope |
+| [BOUNDARIES.md](references/BOUNDARIES.md) | **The devops foundation ticket, and every reviewer.** The boundary-lint and copy-paste configs that enforce the chosen folder patterns (dependency-cruiser or ESLint, import-linter, ArchUnit, Go, jscpd) |
 | [OBSERVABILITY.md](references/OBSERVABILITY.md) | **Every service and web app:** structured logs and redaction, health endpoints, error tracking, error boundaries, source maps, alerts |
 | [REACT_NATIVE.md](references/REACT_NATIVE.md) | React Native and Expo apps (read with REACT) |
 | [PYTHON.md](references/PYTHON.md) | Python services: language rules, Django/DRF, SQLAlchemy, workers |
