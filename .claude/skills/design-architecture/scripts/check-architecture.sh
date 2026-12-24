@@ -62,7 +62,7 @@ if [ -z "$s12" ]; then
   add FAIL layers "$arch" "no §12 Layer-by-layer architecture"
 else
   for id in L0 L1 L2 L3 L4 L5 L6 L7 X1 X2 X3; do
-    blk=$(printf '%s\n' "$s12" | awk -v id="$id" '$0 ~ "^### " id "([ .:]|$)" { f = 1; next } f && /^#{2,3} / { exit } f')
+    blk=$(printf '%s\n' "$s12" | awk -v id="$id" '$0 ~ "^### " id "([ .:]|$)" { f = 1; next } f && /^###? / { exit } f')
     if [ -z "$blk" ]; then add FAIL layers "$arch" "§12 has no ### $id block"; continue; fi
     miss=""
     for fld in Responsibility Components Technology Owner Folder "Talks to" Scaling "Failure handling" NFR; do
