@@ -14,6 +14,7 @@ The kit is generic. It contains no project-specific names, stacks or commands. T
 - [What you get](#what-you-get)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
+- [Upgrading a project](#upgrading-a-project)
 - [The five lanes](#the-five-lanes)
 - [Tickets, bugs and status tracking](#tickets-bugs-and-status-tracking)
 - [The seven human gates](#the-seven-human-gates)
@@ -76,7 +77,7 @@ Main features:
 | You type | What happens |
 |---|---|
 | `/deliver` | Starts or continues the work, up to the next decision that needs you |
-| `/delivery-status` | Three lines: where we are, what is waiting for you, what happens next |
+| `/delivery-status` | How much of the whole project is finished, what is being worked on, and what is waiting for you |
 | `/start-app` | Starts the product on your machine and gives you the address |
 | `/test-app` | Runs the tests and tells you what passed |
 | `/build-app` | Checks that the product builds |
@@ -168,6 +169,22 @@ What happens:
 4. **After that, every change is an increment:** put the feature brief or bug list in `docs/intake/` and run `/deliver`. It goes through a change request you approve, a plan, tickets, reviews, a milestone review, acceptance and release, as for a new product.
 
 Rules for adopted code: standards apply to code that is added or changed; untested code is pinned with characterization tests before it is changed; existing problems are fixed through the tickets you chose or when a ticket touches that area; nothing is restructured to the kit's defaults unless you ask.
+
+---
+
+## Upgrading a project
+A project keeps the kit version it was installed with. To bring it up to date, run this **from a clone of this repository**, between two sittings (not while agents are working):
+```bash
+git pull                                                                          # the version you want, committed
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app --dry-run    # shows what would change
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app              # one local commit, never pushed
+```
+- **Your edits stay.** Files you changed are merged three ways with the new kit. In `settings.json` the `env` values you changed, your extra permissions, own hooks and hook time limits stay; values you never changed move to the new defaults. `project.json`, `PROJECT.md`, local settings and the run state are never touched.
+- **All or nothing.** The kit's own tests run on the upgraded copy first. If anything fails, the project is left as it was.
+- **It refuses** when kit files have uncommitted changes, or when a ticket changed in the last 60 minutes (`--even-if-active "<reason>"` overrides that).
+- **A real conflict stops the upgrade** and prints a folder with both versions. Fix the files in its `merged/` folder and run the command again with `--resolved <folder>`.
+- **A run in progress comes along.** Each ticket block in `PLAN.md` becomes a ticket file, and approved gates stay approved.
+- **Afterwards:** start a new Claude Code session, then `/deliver resume`. The version is in `.claude/kit.json`, and the session digest shows it. **Undo:** `git revert <the commit it printed>`.
 
 ---
 
@@ -599,6 +616,7 @@ bash .claude/skills/deliver/scripts/delivery-state.sh <command>
 | `usage sync/check/budget/context/summary` | The token ledger from provider-reported usage (the hooks run `sync`; exit 4 when the budget is reached; a new budget needs `--approved-by`); `context` says continue or fresh for an agent |
 | `wait "<question>"`, `wait list/clear`, `needs-human` | Questions only you can answer, and what stops the run until you act |
 | `ticket polish <role> <ms> "<finding>"` | Adds a P3 finding to the role's one polish ticket of the milestone |
+| `report [--html\|--json\|--md]` | The whole project: finished tickets, approvals, where the time went, agents, tokens, quality, what is left. `--html` writes one offline page, `.claude/delivery/report.html`; the short `docs/delivery/REPORT.md` is refreshed at every gate and milestone. For a run from before run times were recorded, run `usage sync --all` once |
 | `note "<text>"`, `fail …` | Checkpoints and skipped steps; failure reports |
 
 ---
@@ -607,7 +625,7 @@ bash .claude/skills/deliver/scripts/delivery-state.sh <command>
 ```bash
 bash .claude/hooks/test/run.sh
 ```
-It runs 277 checks against throwaway fixtures, covering:
+It runs over 400 checks against throwaway fixtures, covering:
 - secrets: fake keys, tokens, credentialed URLs;
 - production commands, force-push, triggers before and after G3;
 - edits to approved packages;
@@ -619,7 +637,8 @@ It runs 277 checks against throwaway fixtures, covering:
 - brand assets: SVG hygiene, reduced motion in animated SVGs, size budgets, no GIFs;
 - the ticket lifecycle (illegal transitions, history, bugs linked to their original);
 - checkpoints;
-- ownership.
+- ownership;
+- kit upgrades: edits kept, conflicts, refusals, one commit, approvals still valid.
 
 ---
 
@@ -645,7 +664,7 @@ It runs 277 checks against throwaway fixtures, covering:
 │   └── deliver/
 │       ├── SKILL.md           the orchestrator
 │       ├── references/        workflow, gates, briefs, triage, collaboration, cost, memory, factory (autopilot), manifest, state schema
-│       └── scripts/           delivery-state.sh, factory.sh (autopilot), check-ownership.sh, app.sh
+│       └── scripts/           delivery-state.sh, delivery-report.sh, factory.sh (autopilot), kit-upgrade.sh, check-ownership.sh, app.sh
 ├── rules/                     13 rules
 └── hooks/                     guards, session context, lib.sh, test/run.sh
 CLAUDE.md                      project instructions loaded by every session

@@ -29,6 +29,7 @@ This is the run cursor. The tracker holds the ticket details; this file holds po
   "waiting": [],                 // { question, options[], ts }: what only the human can answer (`wait`, `wait clear`)
   "started_at": null,            // set by init; the usage ledger counts only API calls from this time on
   "agents": {},                  // { "<key, e.g. ticket:T-004 or discovery:product-manager>": "<agent id for SendMessage>" }
+  "agent_runs": [],              // { key: "ticket:T-004", agent_id, ts }: every run set for a ticket, oldest first (`agents` keeps only the latest)
   "release": { "name": null, "artifact": null, "environment": null },   // + branch: "release/vX.Y.Z" once cut (branch release)
   "validated_at": null,
   "updated_at": null
@@ -39,7 +40,11 @@ This is the run cursor. The tracker holds the ticket details; this file holds po
 ```jsonc
 {
   "sources": {                   // one per transcript: "<session-id>" (main session) or "<session-id>/agent-<id>" (subagent)
-    "<key>": { agent, kind: "session"|"subagent", file, size, models: { "<model>": { input, cache_write, cache_read, output, calls } }, updated }
+    "<key>": { agent, kind: "session"|"subagent", file, size, models: { "<model>": { input, cache_write, cache_read, output, calls } }, updated,
+               started, ended, active_seconds, spans: [[from, to], …],   // run time: gaps over 5 minutes left out; spans in epoch seconds
+               asks: [[asked, answered], …],                             // main sessions: questions put to the human
+               ticket, ticket_from: "brief"|"mention" }                  // subagents: the brief's TICKET: line, else the first T-nnn in it
+                                 // missing on sources recorded before run times existed: `usage sync --all` fills them in, tokens untouched
   },
   "entries": [],                 // { source, agent, kind, model, step: "<lane>/<step>", input, cache_write, cache_read, output, calls, first, last }
                                  // one per source, model and step; a sync adds only the growth since the source's last totals
