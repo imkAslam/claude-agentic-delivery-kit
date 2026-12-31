@@ -122,6 +122,7 @@ progress_render() {
     | ($L[$lane].steps // [] | map(.[0]) | index($s.step)) as $si
     | ([$t[] | select(.status | IN("in_progress", "in_review", "changes_requested", "reopened"))] | length) as $active
     | ([($s.messages // [])[] | select(.status == "open" and .blocking)] | length) as $blocking
+    | ($s.waiting // []) as $w
     | def stepline($st; $state; $gk):
         (if ($st | length) > 2 then "⏸ " else "" end) as $pause
         | (if ($st | length) > 2 then (gate($gk; $g)) as $gs | ($gs | startswith("approved")) as $ok
@@ -149,6 +150,8 @@ progress_render() {
        + (if $lane == "build" and $s.milestone then " (\($s.milestone))" else "" end) end),
     "**Waiting on:** " + (if $lane == "done" then "nothing"
       elif (($L[$lane].steps // [])[$si // -1] // []) | length > 2 then "your decision at the gate"
+      elif ($w | length) > 0 then "your answer: \($w[0].question)" + (if ($w[0].options | length) > 0 then " (\($w[0].options | join(" / ")))" else "" end)
+        + (if ($w | length) > 1 then " and \(($w | length) - 1) more" else "" end)
       elif $blocking > 0 then "\($blocking) blocking question\(if $blocking > 1 then "s" else "" end) between agents"
       elif $active > 0 then "\($active) ticket\(if $active > 1 then "s" else "" end) being built or reviewed"
       else "the orchestrator" end),
@@ -414,6 +417,11 @@ delivery-state.sh <command> [args]
   validated                                    record that every project.json command ran green
   round <loop-id> | round-reset <loop-id>      review-round counter (exit 3 + CAP_REACHED at the cap)
   note "<text>"                                record a note (e.g. a skipped step and why)
+  wait "<question>" [--options "a|b"]          record a question only the human can answer (used instead of asking in autopilot);
+                                               shown in summary, on the progress board and at session start
+  wait list | wait clear [<n>]                 the open questions, numbered; clear one (or all) once the human has answered
+  needs-human                                  what stops the run until the human acts, as one line:
+                                               gate|question|stuck<TAB><text>, "done", or "none" (read by factory.sh)
   approve <gate> <decision> "<approver>" "<notes>" <path>...   human approval tied to file hashes
   approve-baseline "<approver>" "<notes>" <path>...   adopt runs only: one human approval of the as-built package;
                                                records baseline, g1 and g2 together and tags the commit delivery-baseline
@@ -433,6 +441,8 @@ delivery-state.sh <command> [args]
                                                statuses: backlog ready in_progress in_review changes_requested
                                                approved done verified reopened blocked cancelled
   ticket show <id>                             fields, links (bug of / bugs) and the status history
+  ticket polish <role> <ms-n> "<finding>"      add a P3 finding to the role's one polish ticket of that milestone (created when
+                                               missing, as a backlog chore; set it to ready once the features are done)
   ticket attempt <id>                          increment attempts (exit 3 + CAP_REACHED at the cap)
   ticket set <id> <branch|tracker_ref|title|size|checklist> <value>
                                                checklist: "<item>|<item>" replaces the items (unchanged items keep their tick)
@@ -479,6 +489,14 @@ log_msg() { # messages live in the run state; the file is only kept up for older
 }
 
 cmd="${1:-help}"; A1="${2:-}"; A2="${3:-}"; shift || true
+# Autopilot (factory.sh sets DELIVERY_AUTOPILOT=1): nobody is at the keyboard, so nothing that records a human's
+# decision may run. The runner stops at the gate or question and the human decides in a normal session.
+if [ "${DELIVERY_AUTOPILOT:-0}" = "1" ]; then
+  case "$cmd:$A1" in
+    approve:*|approve-baseline:*|reject:*|cr-open:*|usage:budget|wait:clear)
+      die "refused: '$cmd' records a human decision, and the autopilot is running with nobody at the keyboard. Record what you need with: delivery-state.sh wait \"<question>\" --options \"<a>|<b>\", then go on with work that doesn't depend on it or end the turn" ;;
+  esac
+fi
 case "$cmd" in
   init)
     mode="new"
@@ -505,6 +523,7 @@ case "$cmd" in
     jq -r --arg max "$MAX" --argjson U "$(usage_json)" '
       (if (.mode // "new") == "adopt" then "Mode: adopt (existing codebase)   Baseline: " + (if .baseline then "\(.baseline.tag) @ \(.baseline.commit[0:7])" else "not approved yet" end) else empty end),
       "Lane: \(.lane)   Step: \(.step)   Milestone: \(.milestone // "-")",
+      ((.waiting // []) | to_entries[] | "Waiting for you (\(.key + 1)): \(.value.question)" + (if (.value.options | length) > 0 then " [\(.value.options | join(" | "))]" else "" end)),
       "Gates: " + ([.gates | to_entries[] | "\(.key)=\(.value.status)" + (if .value.decision then "(\(.value.decision))" else "" end)] | join("  ")),
       "Tickets: " + (if (.tickets | length) == 0 then "none" else ([.tickets | to_entries | group_by(.value.status)[] | "\(.[0].value.status)=\(length)"] | join("  ")) end),
       (([.tickets[] | select((.type // "") == "bug" and ((.status | IN("done", "verified", "cancelled")) | not))]) as $b | if ($b | length) > 0 then "Open bugs: \($b | length) (" + ([$b | group_by(.severity)[] | "\(.[0].severity)=\(length)"] | join(" ")) + ")" else empty end),
@@ -546,6 +565,50 @@ case "$cmd" in
     ;;
   note)
     need_state; upd '.notes += [{ts: $now, text: $t}]' --arg t "${1:-}"
+    ;;
+  wait)
+    need_state
+    case "${1:-}" in
+      "") die "usage: wait \"<question>\" [--options \"a|b\"] | wait list | wait clear [<n>]" ;;
+      list) jq -r '(.waiting // []) | to_entries[] | "\(.key + 1)\t\(.value.question)\t\(.value.options | join(" | "))"' "$STATE" ;;
+      clear)
+        case "${2:-}" in
+          "") upd '.waiting = []' ;;
+          *[!0-9]*|0) die "usage: wait clear [<n>] (the number from: wait list)" ;;
+          *) [ "$2" -le "$(jq '(.waiting // []) | length' "$STATE")" ] || die "no waiting question number $2"
+             upd 'del(.waiting[$n | tonumber - 1])' --arg n "$2" ;;
+        esac ;;
+      *)
+        q="$1"; shift; opts=""
+        while [ $# -gt 0 ]; do
+          case "$1" in --options) [ $# -ge 2 ] || die "--options needs a value"; opts="$2"; shift 2 ;; *) die "unknown option: $1" ;; esac
+        done
+        # the same question twice is one question
+        upd 'if any((.waiting // [])[]; .question == $q) then . else
+               .waiting = ((.waiting // []) + [{question: $q, ts: $now,
+                 options: ($o | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0)))}]) end' --arg q "$q" --arg o "$opts"
+        echo "recorded: the human sees this question at the next stop" ;;
+    esac
+    ;;
+  needs-human)
+    # One line for factory.sh: does anything in the state stop the run until a human acts?
+    need_state
+    jq -r --argjson L "$PROGRESS_LANES" --argjson cap "$ATTEMPTS" '
+      . as $s | (.tickets // {}) as $t
+      | ([($L[$s.lane].steps // [])[] | select(.[0] == $s.step and length > 2)][0]) as $gate
+      | (if $gate then (if $gate[2] == "mbr" then "mbr:\($s.milestone)" else $gate[2] end) else null end) as $key
+      | ([(.waiting // [])[].question] + [(.messages // [])[] | select(.status == "open" and .blocking and .to == "human") | .body]) as $q
+      | def capped: (.status | IN("changes_requested", "reopened")) and ((.attempts // 0) >= $cap);
+        [$t | to_entries[] | select($s.lane != "build" or .value.milestone == $s.milestone)] as $mine
+      | [$mine[] | select(.value | .status == "blocked" or capped)] as $stuck
+      | [$mine[] | select(.value | (capped | not) and ((.status | IN("in_progress", "in_review", "approved", "changes_requested", "reopened"))
+          or (.status == "ready" and all((.depends_on // [])[]; ($t[.].status // "") | IN("done", "verified")))))] as $moving
+      | if $s.lane == "done" then "done"
+        elif $key and ($s.gates[$key].status // "pending") != "approved" then "gate\t\($key)"
+        elif ($q | length) > 0 then "question\t\($q[0] | gsub("[\t\n]"; " "))"
+        elif ($s.lane | IN("build", "verify", "release")) and ($stuck | length) > 0 and ($moving | length) == 0
+          then "stuck\t" + ([$stuck[] | "\(.key) (\(.value.title))"] | join(", "))
+        else "none" end' "$STATE"
     ;;
   approve)
     need_state; [ $# -ge 5 ] || die "usage: approve <gate> <decision> <approver> <notes> <path>..."
@@ -761,7 +824,8 @@ EOF
         [ -z "$size" ] || in_list "$size" "S M L" || die "size must be S, M or L (split anything larger)"
         if [ "$type" = "bug" ]; then
           [ -n "$of" ] || die "a bug needs --of <original ticket id> (or --of none, with the reason in --found-in)"
-          in_list "$sev" $SEVERITIES || die "a bug needs --severity P1|P2|P3"
+          in_list "$sev" $SEVERITIES || die "a bug needs --severity P1|P2 (a P3 goes to the polish ticket: ticket polish)"
+          [ "$sev" != "P3" ] || die "a P3 finding never becomes a ticket of its own (triage.md). Add it to the role's polish ticket: ticket polish $role $ms \"$title\""
           if [ "$of" != "none" ]; then
             [ "$(jq -r --arg o "$of" '.tickets[$o] // empty' "$STATE")" != "" ] || die "original ticket $of not found"
           fi
@@ -779,6 +843,24 @@ EOF
             | if $of != "" and $of != "none" then .tickets[$of].bugs = ((.tickets[$of].bugs // []) + [$i]) else . end' \
           --arg i "$id" --arg r "$role" --arg m "$ms" --arg t "$title" --arg d "$deps" --arg ty "$type" \
           --arg sz "$size" --arg of "$of" --arg sev "$sev" --arg f "$found" --arg st "$st" --arg p "$paths" --arg cl "$checklist"
+        ;;
+      polish)
+        # one chore per role and milestone collects the P3 findings, so none of them costs a build and review cycle
+        [ $# -eq 3 ] && [ -n "$3" ] || die "usage: ticket polish <role> <ms-n> \"<finding>\""
+        item=$(printf '%s' "$3" | tr '|\n' '/ ')
+        id=$(jq -r --arg r "$1" --arg m "$2" '[.tickets | to_entries[] | select(.value.polish and .value.role == $r and .value.milestone == $m)][0].key // empty' "$STATE")
+        if [ -n "$id" ]; then
+          st=$(jq -r --arg i "$id" '.tickets[$i].status' "$STATE")
+          in_list "$st" "backlog ready" || die "$id, the $1 polish ticket of $2, is already $st: add this finding to the next milestone's polish ticket"
+        else
+          id=$(jq -r '[.tickets | keys[] | capture("^T-(?<n>[0-9]+)$").n | tonumber] | (max // 0) + 1 | tostring | "T-" + ("000"[length:] + .)' "$STATE")
+          upd '.tickets[$i] = {title: "Polish: small review findings", type: "chore", polish: true, role: $r, milestone: $m, status: "backlog", size: "S",
+                attempts: 0, depends_on: [], paths: [], branch: null, tracker_ref: null, checklist: [], bug_of: null, severity: null, found_in: null, bugs: [],
+                history: [{from: null, to: "backlog", ts: $now, note: "created for P3 findings"}]}' --arg i "$id" --arg r "$1" --arg m "$2"
+        fi
+        upd 'if any(.tickets[$i].checklist[]; .item == $it) then . else .tickets[$i].checklist += [{item: $it, done: false}] end' --arg i "$id" --arg it "$item"
+        progress_auto "$id"
+        jq -r --arg i "$id" '"\($i) (\(.tickets[$i].role) polish, \(.tickets[$i].milestone)): \(.tickets[$i].checklist | length) finding(s)"' "$STATE"
         ;;
       status)
         [ $# -ge 2 ] || die "usage: ticket status <id> <status> [--note \"<text>\"] [--force \"<reason>\"]"
@@ -852,7 +934,7 @@ EOF
           --arg i "$id" --arg ks "$items" --argjson v "$val"
         jq -r --arg i "$id" '.tickets[$i].checklist as $c | "\($i) checklist: \([$c[] | select(.done)] | length)/\($c | length)"' "$STATE"
         ;;
-      *) die "usage: ticket add|status|show|attempt|set|tick ..." ;;
+      *) die "usage: ticket add|status|show|attempt|set|tick|polish ..." ;;
     esac
     ;;
   branch)
@@ -974,7 +1056,13 @@ EOF
           | [ ($a.value.paths // [])[] as $pa | ($b.value.paths // [])[] as $pb | select(overlap($pa; $pb)) | "\($pa) and \($pb)" ] as $o
           | select(($o | length) > 0)
           | "FAIL\t\($a.key) and \($b.key) can run at the same time but touch the same files (\($o[0])): split the files, or put the shared file in a foundation ticket" ),
-        ( $ms[] | select(((.value.paths // []) | length) == 0) | "WARN\t\(.key) has no paths, so overlaps cannot be checked (ticket add --paths)" ),
+        ( $ms[] | select(((.value.paths // []) | length) == 0 and (.value.polish | not)) | "WARN\t\(.key) has no paths, so overlaps cannot be checked (ticket add --paths)" ),
+        ( [$t[] | (.depends_on // [])[]] as $needed   # foundation: a chore that another ticket waits for, or named so
+          | ([$ms[] | select((.value.type // "feature") == "feature")] | length) as $nf
+          | ([$ms[] | select((.value.type // "") == "chore" and (.key | IN($needed[]) | not) and (.value.title | test("foundation"; "i") | not))] | length) as $nc
+          | ([$ms[] | select((.value.type // "") == "bug")] | length) as $nb
+          | select($nc + $nb > $nf)
+          | "WARN\t\($m) has more follow-up work than features (\($nc) chores and \($nb) bugs, \($nf) features; foundation tickets not counted): bundle small chores of one role (up to 5 in one ticket) and move P3 findings to the polish ticket" ),
         ( ($feat | map(select(all((.value.depends_on // [])[]; ($t[.].milestone != $m) or (($t[.].type // "feature") == "chore")))) | length) as $par
           | "plan: \($ms | length) tickets in \($m), \($feat | length) feature tickets, \($par) can start together once the foundation is done" )' "$STATE")
     printf '%s\n' "$res"
@@ -1100,5 +1188,5 @@ case "$cmd" in
   fail) progress_auto "$A1" ;;
   branch) case "$A1" in ticket|handover) progress_auto "$A2" ;; esac ;;
   agent) case "$A1:$A2" in set:ticket:*) progress_auto "${A2#ticket:}" ;; esac ;;
-  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|round-reset) progress_auto ;;
+  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|wait|round-reset) progress_auto ;;
 esac
