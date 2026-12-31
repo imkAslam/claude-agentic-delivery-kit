@@ -75,7 +75,7 @@ Main features:
 | You type | What happens |
 |---|---|
 | `/deliver` | Starts or continues the work, up to the next decision that needs you |
-| `/delivery-status` | Three lines: where we are, what is waiting for you, what happens next |
+| `/delivery-status` | How much of the whole project is finished, what is being worked on, and what is waiting for you |
 | `/start-app` | Starts the product on your machine and gives you the address |
 | `/test-app` | Runs the tests and tells you what passed |
 | `/build-app` | Checks that the product builds |
@@ -579,6 +579,7 @@ bash .claude/skills/deliver/scripts/delivery-state.sh <command>
 | `msg add/answer/close/open` | Agent-to-agent messages |
 | `agent set/get` | Saved agent ids for continuing agents |
 | `usage sync/check/budget/context/summary` | The token ledger from provider-reported usage (the hooks run `sync`; exit 4 when the budget is reached; a new budget needs `--approved-by`); `context` says continue or fresh for an agent |
+| `report [--html\|--json\|--md]` | The whole project: finished tickets, approvals, where the time went, agents, tokens, quality, what is left. `--html` writes one offline page, `.claude/delivery/report.html`; the short `docs/delivery/REPORT.md` is refreshed at every gate and milestone. For a run from before run times were recorded, run `usage sync --all` once |
 | `note "<text>"`, `fail …` | Checkpoints and skipped steps; failure reports |
 
 ---
