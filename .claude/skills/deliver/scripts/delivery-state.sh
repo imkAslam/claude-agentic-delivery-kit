@@ -221,7 +221,7 @@ progress_write() {
     BLOCK="$block" awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$PLAN" > "$tmp"
   elif [ -f "$PLAN" ]; then
-    { printf '%s\n\n' "$block"; cat "$PLAN"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$PLAN"; } > "$tmp"   # no blank line: it would count as a change of an approved PLAN.md
   else
     printf '%s\n' "$block" > "$tmp"
   fi
@@ -296,9 +296,9 @@ ticket_write() {
     BLOCK="$block" awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$f" > "$tmp"
   elif grep -q '^# ' "$f"; then
-    BLOCK="$block" awk '{print} !done && /^# / {print ""; print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
+    BLOCK="$block" awk '{print} !done && /^# / {print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
   else
-    { printf '%s\n\n' "$block"; cat "$f"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$f"; } > "$tmp"
   fi
   mv "$tmp" "$f"
 }
@@ -434,7 +434,7 @@ delivery-state.sh <command> [args]
                                                approved done verified reopened blocked cancelled
   ticket show <id>                             fields, links (bug of / bugs) and the status history
   ticket attempt <id>                          increment attempts (exit 3 + CAP_REACHED at the cap)
-  ticket set <id> <branch|tracker_ref|title|size|checklist> <value>
+  ticket set <id> <branch|tracker_ref|title|size|checklist|paths|depends_on> <value>
                                                checklist: "<item>|<item>" replaces the items (unchanged items keep their tick)
   ticket tick <id> <n>[,<n>...] [--undo]       tick checklist items (from the engineer's CHECKLIST line); shows n/total
   progress [--check|--print]                   rewrite the progress board at the top of docs/delivery/PLAN.md and the status
@@ -826,7 +826,7 @@ EOF
         ;;
       set)
         [ $# -eq 3 ] || die "usage: ticket set <id> <field> <value>"
-        in_list "$2" "branch tracker_ref title size checklist" || die "field must be branch, tracker_ref, title, size or checklist"
+        in_list "$2" "branch tracker_ref title size checklist paths depends_on" || die "field must be branch, tracker_ref, title, size, checklist, paths or depends_on"
         [ "$(jq -r --arg i "$1" '.tickets[$i] // empty' "$STATE")" != "" ] || die "no ticket $1"
         [ "$2" != "size" ] || in_list "$3" "S M L" || die "size must be S, M or L"
         if [ "$2" = "checklist" ]; then
@@ -834,6 +834,16 @@ EOF
           upd '(.tickets[$i].checklist // []) as $old
                | .tickets[$i].checklist = ($v | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0))
                    | map(. as $it | {item: $it, done: (any($old[]; .item == $it and .done))}))' --arg i "$1" --arg v "$3"
+        elif [ "$2" = "paths" ] || [ "$2" = "depends_on" ]; then   # comma-separated, as in ticket add
+          st=$(jq -r --arg i "$1" '.tickets[$i].status' "$STATE")   # agents already work from the old values once it started
+          in_list "$st" "backlog ready blocked" || die "$2 can change only before the work starts (backlog, ready or blocked); $1 is $st"
+          if [ "$2" = "depends_on" ]; then
+            for d in $(printf '%s' "$3" | tr ',' ' '); do
+              [ "$d" != "$1" ] || die "$1 can't depend on itself"
+              [ "$(jq -r --arg i "$d" '.tickets[$i] // empty' "$STATE")" != "" ] || die "no ticket $d"
+            done
+          fi
+          upd '.tickets[$i][$f] = ($v | split(",") | map(gsub("^ +| +$"; "")) | map(select(length > 0)))' --arg i "$1" --arg f "$2" --arg v "$3"
         else
           upd '.tickets[$i][$f] = $v' --arg i "$1" --arg f "$2" --arg v "$3"
         fi

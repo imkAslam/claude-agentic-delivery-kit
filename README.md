@@ -14,6 +14,7 @@ The kit is generic. It contains no project-specific names, stacks or commands. T
 - [What you get](#what-you-get)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
+- [Upgrading a project](#upgrading-a-project)
 - [The five lanes](#the-five-lanes)
 - [Tickets, bugs and status tracking](#tickets-bugs-and-status-tracking)
 - [The seven human gates](#the-seven-human-gates)
@@ -167,6 +168,22 @@ What happens:
 4. **After that, every change is an increment:** put the feature brief or bug list in `docs/intake/` and run `/deliver`. It goes through a change request you approve, a plan, tickets, reviews, a milestone review, acceptance and release, as for a new product.
 
 Rules for adopted code: standards apply to code that is added or changed; untested code is pinned with characterization tests before it is changed; existing problems are fixed through the tickets you chose or when a ticket touches that area; nothing is restructured to the kit's defaults unless you ask.
+
+---
+
+## Upgrading a project
+A project keeps the kit version it was installed with. To bring it up to date, run this **from a clone of this repository**, between two sittings (not while agents are working):
+```bash
+git pull                                                                          # the version you want, committed
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app --dry-run    # shows what would change
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app              # one local commit, never pushed
+```
+- **Your edits stay.** Files you changed are merged three ways with the new kit. In `settings.json` the `env` values you changed, your extra permissions, own hooks and hook time limits stay; values you never changed move to the new defaults. `project.json`, `PROJECT.md`, local settings and the run state are never touched.
+- **All or nothing.** The kit's own tests run on the upgraded copy first. If anything fails, the project is left as it was.
+- **It refuses** when kit files have uncommitted changes, or when a ticket changed in the last 60 minutes (`--even-if-active "<reason>"` overrides that).
+- **A real conflict stops the upgrade** and prints a folder with both versions. Fix the files in its `merged/` folder and run the command again with `--resolved <folder>`.
+- **A run in progress comes along.** Each ticket block in `PLAN.md` becomes a ticket file, and approved gates stay approved.
+- **Afterwards:** start a new Claude Code session, then `/deliver resume`. The version is in `.claude/kit.json`, and the session digest shows it. **Undo:** `git revert <the commit it printed>`.
 
 ---
 
@@ -529,6 +546,9 @@ How it stays within the context window on a long, real project:
 | `DELIVERY_TOKEN_BUDGET` | `0` | Token budget for the run (0 = none) |
 | `DELIVERY_FRESH_CONTEXT` | `100000` | Above this context size (tokens), a correction round goes to a fresh agent with a handover instead of continuing the old one |
 
+### Permissions (`.claude/settings.json → permissions`)
+The kit drives itself between gates, so routine commands run without a prompt: file edits inside the project, web search and fetch, the kit's scripts, everyday git and PR/MR commands, the package managers' scripts, read-only Docker status and basic shell tools. Force-push, `reset --hard`, `clean -f`, `sudo` and reading `.env` files are always refused. The guard hooks still check every command, pre-approved or not: deploys, pushes to `main`/`develop`, release tags before G3, coding before G2 and secrets stay blocked. The kit sets no permission mode, so yours (default, accept-edits or auto) is kept. The kit asks only for what is yours: the gates, major decisions, logins and accounts, paid items, installing software on your computer, and your own uncommitted work (decision-policy → "Routine work: act, don't ask").
+
 ### Project manifest (`.claude/project.json`, written by the solution-architect)
 The single source of project commands and paths. Agents never guess them. The full schema is in `.claude/skills/deliver/references/manifest.md`.
 
@@ -596,7 +616,8 @@ It runs 277 checks against throwaway fixtures, covering:
 - brand assets: SVG hygiene, reduced motion in animated SVGs, size budgets, no GIFs;
 - the ticket lifecycle (illegal transitions, history, bugs linked to their original);
 - checkpoints;
-- ownership.
+- ownership;
+- kit upgrades: edits kept, conflicts, refusals, one commit, approvals still valid.
 
 ---
 
@@ -616,13 +637,13 @@ It runs 277 checks against throwaway fixtures, covering:
 ## Repository layout
 ```
 .claude/
-├── settings.json              hooks registration and DELIVERY_* settings
+├── settings.json              hooks registration, routine-command permissions and DELIVERY_* settings
 ├── agents/                    34 role subagents (the orchestrator is the project's default agent)
 ├── skills/                    36 skills (each: SKILL.md + references/ + scripts/)
 │   └── deliver/
 │       ├── SKILL.md           the orchestrator
 │       ├── references/        workflow, gates, briefs, triage, collaboration, cost, memory, manifest, state schema
-│       └── scripts/           delivery-state.sh, check-ownership.sh
+│       └── scripts/           delivery-state.sh, check-ownership.sh, kit-upgrade.sh
 ├── rules/                     13 rules
 └── hooks/                     guards, session context, lib.sh, test/run.sh
 CLAUDE.md                      project instructions loaded by every session

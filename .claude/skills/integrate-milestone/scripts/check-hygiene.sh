@@ -212,6 +212,7 @@ if [ "$layout" = "lean" ] && [ -d docs/delivery ]; then
     case "$rest" in
       Intake-Readiness.md|PRD.md|ARCHITECTURE.md|THREAT-MODEL.md|DATA-MODEL.md|DESIGN.md|PLAN.md|ACCEPTANCE.md|RELEASE.md|BASELINE.md|GATE-LOG.md|LESSONS.md|SYSTEM-PROFILE.md) : ;;
       tokens.json|tokens.*.json|mockups/*|brand/*|design-references/*|failures/*) : ;;
+      tickets/*-[0-9]*.md) : ;;
       milestones/*/REVIEW.md|milestones/*/screens/*.png|milestones/*/screens/*.jpg|milestones/*/screens/*.webp) : ;;
       *) allowed "$f" || printf '%s\n' "$f" ;;
     esac
@@ -225,7 +226,8 @@ if [ "$layout" = "lean" ] && [ -d docs/delivery ]; then
     [ "$n" -le "$lim" ] || add "FAIL	docs	$f	$n lines, over the limit of $lim: cut what is no longer needed, never a required format (raise this project's limit in project.json → docs.limits when required content needs the room)"
   done
   if [ -f docs/delivery/PLAN.md ]; then
-    n=$(wc -l < docs/delivery/PLAN.md | tr -d ' '); t=$(grep -c '^### T-' docs/delivery/PLAN.md || true); lim=$((400 + 12 * t))
+    n=$(awk '/^<!-- progress:begin -->/{skip=1} !skip{n++} /^<!-- progress:end -->/{skip=0} END{print n+0}' docs/delivery/PLAN.md)   # the generated board does not count
+    t=$(grep -cE '^### T-|^\| \[?T-' docs/delivery/PLAN.md || true); lim=$((400 + 12 * t))
     [ "$n" -le "$lim" ] || add "FAIL	docs	docs/delivery/PLAN.md	$n lines, over the limit of $lim (400 + 12 per ticket)"
   fi
   for f in docs/delivery/milestones/*/REVIEW.md; do
