@@ -19,13 +19,14 @@ This is the run cursor. The tracker holds the ticket details; this file holds po
   "change_requests": [],         // { id, gate, paths[], reason, status: open|closed, ts }
   "tickets": {},                 // "<id>": { title, type, role, milestone, size, status, attempts, depends_on[], branch, base, tracker_ref,
                                  //           bug_of, bugs[], severity, found_in, paths[], checklist[{item, done}],
-                                 //           history[{from, to, ts, note?, forced?}] }
+                                 //           history[{from, to, ts, note?, forced?}], polish? (the role's P3 collection ticket) }
                                  // type: feature | chore | spike | bug   size: S | M | L
                                  // status: backlog | ready | in_progress | in_review | changes_requested | approved | done | verified
                                  //         | reopened | blocked | cancelled   (transitions: tracker skill → "Status lifecycle")
   "failures": [],                // { ticket, role, attempts, report, ts }
   "notes": [],                   // { ts, text }, e.g. skipped steps and their reasons
   "messages": [],                // { id: "M-n", from, to, type, re, body, blocking, status: open|answered|closed, answer: {from, body, ts}, ts }
+  "waiting": [],                 // { question, options[], ts }: what only the human can answer (`wait`, `wait clear`)
   "started_at": null,            // set by init; the usage ledger counts only API calls from this time on
   "agents": {},                  // { "<key, e.g. ticket:T-004 or discovery:product-manager>": "<agent id for SendMessage>" }
   "agent_runs": [],              // { key: "ticket:T-004", agent_id, ts }: every run set for a ticket, oldest first (`agents` keeps only the latest)
@@ -51,9 +52,13 @@ This is the run cursor. The tracker holds the ticket details; this file holds po
 }
 ```
 
+## Autopilot files: `.claude/delivery/factory.*` (git-ignored; written only by `factory.sh`)
+`factory.lock` (the running autopilot: pid, start, cap, starting total) · `factory.stop` (a requested stop) · `factory.log` (time, step, tokens, result) · `factory-last.json` and `factory-last.err` (the output of the last session).
+
 ## Invariants the hooks rely on
+- With `DELIVERY_AUTOPILOT=1`, `delivery-state.sh` refuses `approve`, `approve-baseline`, `reject`, `cr-open`, `usage budget` and `wait clear`, and `guard-prod.sh` blocks a command that would lift that.
 - `delivery-state.sh verify g3` passes (approved + every package hash matches) → `guard-prod.sh` allows production triggers and release-tag pushes.
 - A path in any `approved` gate package is editable only while an `open` change request lists it (`guard-gates.sh`).
 - `g2` approved → every path matching `project.json → contracts.paths` is read-only for everyone except `solution-architect`, and for it only under an open CR on `g2` (`guard-boundary.sh`).
 - The SessionStart hook prints the `summary` output after startup, resume and compaction.
-- `Stop`, `SubagentStop` and `SessionEnd` run `record-usage.sh` (the ledger above); `guard-budget.sh` blocks Agent, Task and SendMessage once the total reaches the budget.
+- `Stop`, `SubagentStop` and `SessionEnd` run `record-usage.sh` (the ledger above); `guard-budget.sh` blocks Agent, Task and SendMessage once the total reaches the budget, and in autopilot near the run's cap; `guard-context.sh` blocks a long SendMessage to an agent above `DELIVERY_FRESH_CONTEXT`.
