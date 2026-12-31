@@ -813,6 +813,18 @@ sed -i.bak 's/^\*\*Status:\*\* in progress/**Status:** done/' "$TD/T-002-auth-ap
 tk progress; tk progress --check; [ $c -eq 0 ]; yes $? "progress redraws every ticket file"
 tk approve g2 approve Human ok docs/delivery/tickets; tk ticket status T-002 in_review; tk verify g2; [ $c -eq 0 ]; yes $? "status changes never invalidate an approved ticket file"
 printf '\nEstimate: 3 days\n' >> "$TD/T-001-backend-foundation.md"; tk plan-check ms-1; printf '%s' "$out" | grep -q 'T-001-backend-foundation.md.*time estimate'; yes $? "plan-check warns about a time estimate in a ticket file"
+echo "Self-driven: routine work is never a stop"
+grep -q '^## Routine work: act, don.t ask' "$REPO/.claude/rules/decision-policy.md"; yes $? "the decision policy lists the routine work done without asking"
+grep -q 'git init -b main' "$REPO/.claude/skills/deliver/SKILL.md"; yes $? "preflight creates a missing git repository itself"
+! grep -q 'show the user the exact commands to run and stop' "$REPO/.claude/skills/deliver/SKILL.md"; yes $? "preflight no longer stops for a gap the kit can fix"
+! grep -q 'ask the human to commit or stash' "$REPO/.claude/skills/deliver/references/workflow.md"; yes $? "adopt no longer stops on uncommitted changes"
+grep -q 'Shall I continue' "$REPO/.claude/agents/orchestrator.md"; yes $? "the orchestrator never asks to go on to the next step"
+SET="$REPO/.claude/settings.json"
+jq -e '.permissions.allow as $a | ["Bash(git init:*)","Bash(git commit:*)","Bash(bash .claude/*)","Bash(pnpm:*)","Edit(./**)"] | all(. as $x | $a | index($x))' "$SET" >/dev/null; yes $? "routine commands (git init, commits, kit scripts, project scripts, edits) run without a prompt"
+jq -e '.permissions.deny as $d | ["Bash(git push --force:*)","Bash(git reset --hard:*)","Bash(git clean -f:*)","Bash(sudo:*)","Read(./.env)"] | all(. as $x | $d | index($x))' "$SET" >/dev/null; yes $? "force-push, reset --hard, clean -f, sudo and reading .env are always refused"
+out=$(jq -r '.permissions.allow[] | select(test("^Bash\\((rm|sudo|gh api|vercel|git reset|git clean|git rebase|docker run|docker compose (up|down))"))' "$SET"); [ -z "$out" ]; yes $? "nothing destructive, deploying or container-starting is pre-approved"
+jq -e '.permissions | has("defaultMode") | not' "$SET" >/dev/null; yes $? "the kit leaves the user's permission mode alone"
+check "a pre-approved push is still checked by the hooks" 2 guard-prod.sh "$(bash_json "git push --force origin main")"
 
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]
