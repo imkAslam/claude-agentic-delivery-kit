@@ -6,7 +6,7 @@ Every subagent run costs tokens: its prompt, the skills it preloads, every file 
 | Setting | `lean` | `standard` (default) | `thorough` |
 |---|---|---|---|
 | Researcher | Only for an unfamiliar domain | When the scope is broad or unfamiliar | Always |
-| Brand directions | 2 (or the audit, if a brand exists) | 3 (or the audit) | 3 + a refinement round |
+| Brand directions (each profile: also three layouts for each of the two main screens) | 2 (or the audit, if a brand exists) | 3 (or the audit) | 3 + a refinement round |
 | Mockups | Key screens: default + one unhappy state; other states described in the states matrix | The same (key screens only) | Every screen and state, desktop + mobile + dark |
 | Review rounds cap | 2 | `DELIVERY_MAX_ROUNDS` (2) | 3 |
 | Ticket review (size S: always one reviewer) | One reviewer (the role reviewer); the database or security reviewer only when the diff touches their area | Role reviewer + specialist reviewers by area | Same + a second opinion on P1 areas |
@@ -20,8 +20,9 @@ The profile never changes the gates, the hooks or the testing rule. More agents 
 | Tier | Agents | Why |
 |---|---|---|
 | **opus** | solution-architect, security-auditor | Decisions that are expensive to reverse; adversarial reasoning |
-| **sonnet** | every engineer, designer, analyst, planner and reviewer (including the performance-specialist) | Strong, much cheaper; the default |
+| **sonnet** | every engineer, designer (except the design decisions below), analyst, planner and reviewer (including the performance-specialist) | Strong, much cheaper; the default |
 | **haiku** | system-detector, docs-writer | Mechanical detection and documentation upkeep |
+**Design decisions run on opus.** Start these uiux-agent and design-reviewer calls with the Agent tool's `model: "opus"`: the brand directions with their layout variants (brand mode), the mockups of the key screens (design mode, a call of its own after structure, tokens and components are done), and the design-reviewer's review of each. Everything else they do stays on sonnet: discovery and research, UX structure, tokens, component specs, assets, other mockups, re-renders, design QA. A continued agent keeps the model it started with, so start a new agent when the tier changes.
 **Escalate** to opus for one call (the Agent tool's `model` parameter) only when the same task failed twice on sonnet, or the reviewer reports a P1 design flaw. **De-escalate** to haiku for mechanical reruns (re-rendering, re-running a checker, status updates).
 
 ## 3. Context discipline
@@ -48,7 +49,7 @@ The profile never changes the gates, the hooks or the testing rule. More agents 
 9. **Scripts before agents:** deterministic checks (check-tokens, check-diagrams, check-migrations, check-ownership, lint/test commands) run as commands, not as agent reasoning.
 10. **Clear at boundaries:** each gate summary and each milestone end suggest **`/clear` then `/deliver resume`** to the human (the orchestrator can't run either). Everything that matters is already on disk (the state, the progress board in `PLAN.md`, the documents), and the SessionStart hook (`startup|resume|clear|compact`) restores a short digest. Clearing costs nothing; a long session re-reads its whole history on every call. `/compact` is only for the middle of a long step ([memory.md](memory.md) §5).
 10a. **The orchestrator's own context is the biggest single cost.** In one real run the main session used 132M of 353M tokens before coding started. Never `cat` a document, a diff or a long log: read return blocks, `summary`, `board` and `progress --print`, and pipe long command output through `tail -n 40`. Keep each agent's return block, not its reasoning.
-10b. **Images are expensive context.** View a rendered PNG at most once, and only for key screens. Let `check-ui.sh` and `check-tokens.sh` report problems as text instead of looking again.
+10b. **Images are expensive context.** View a rendered PNG at most once, and only for key screens. Let `check-ui.sh`, `check-fidelity.sh` and `check-tokens.sh` report problems as text instead of looking again.
 11. **Query logs, never read them whole:** GATE-LOG.md, LESSONS.md, `failures/` and `git log` only grow; use `msg open`, `grep -n <id>`, `tail` ([memory.md](memory.md) §3).
 12. **Code map before code:** build briefs point to `docs/CODEMAP.md`; engineers open only the files it names and search with `grep` instead of reading directories ([memory.md](memory.md) §8).
 13. **How agents work** (`.claude/rules/agent-conduct.md` › Work efficiently, loaded by every agent): batch independent calls, read only the lines needed, keep success output short, and keep feedback loops fast. While building, narrow tests with the runner's filter; the full commands run before the report (testing.md).

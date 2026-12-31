@@ -203,6 +203,7 @@ report_json() {
         left: [$live[] | select(.status | IN("approved", "ready", "backlog"))],
         for_you: ([ (if $step[2]? and (($G[if $step[2] == "mbr" then "mbr:" + ($s.milestone // "") else $step[2] end].status // "pending") | IN("approved", "rejected") | not)
                      then {what: "Your decision: \((if $step[2] == "mbr" then "mbr:" + ($s.milestone // "") else $step[2] end) | gname)", since: null} else empty end),
+                    (($s.waiting // [])[] | {what: "A question for you: \(.question)\(if ((.options // []) | length) > 0 then " (\(.options | join(" / ")))" else "" end)", since: (.ts // null)}),
                     ($gates[] | select(.status == "invalidated") | {what: "Approve again after a change request: \(.name)", since: .ts}),
                     ($gates[] | select(.status == "rejected") | {what: "On hold after your decision (\(.decision // "revise")): \(.name)", since: .ts}),
                     ($open[] | select(.blocking) | {what: "Work is stopped on this question. \(.re): \(.body)", since: .ts}),

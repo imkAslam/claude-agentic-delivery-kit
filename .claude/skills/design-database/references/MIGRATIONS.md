@@ -37,7 +37,7 @@ Run them in batches (by primary-key range, 1–10k rows per batch), idempotently
 - Rehearse each rollback on a copy of production-shaped data before release; record the result in `RELEASE.md › Rollback`.
 
 ## Seeds and fixtures
-- **Dev seeds:** synthetic, deterministic and idempotent; they create demo accounts that work locally only. Seed credentials come from environment variable names (for example `SEED_ADMIN_PASSWORD`), never from literals in code, and the seed script refuses to run in production.
+- **Dev seeds:** synthetic, deterministic and idempotent; they create demo accounts that work locally only. Seed credentials come from environment variable names (for example `SEED_ADMIN_PASSWORD`), never from literals in code, and the seed script refuses to run in production. The demo records are the ones in `docs/delivery/mockups/sample-data.json` (owner: uiux-agent): the seed loads that file and adds only what the schema needs beyond it.
 - **Test fixtures/factories:** live with the tests; each test creates its own data.
 - **Reference data** (countries, plans): migrations or a dedicated idempotent seed, versioned.
 - **Never** copy production data into dev or test. If realistic volume is needed, generate it.

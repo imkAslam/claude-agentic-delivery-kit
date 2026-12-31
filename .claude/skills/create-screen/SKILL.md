@@ -37,6 +37,7 @@ Follow [MOBILE_TEMPLATES.md](references/MOBILE_TEMPLATES.md) for the framework a
 - The generated client through the project's query layer; contract errors mapped to user messages
 - Every state, including offline; safe areas; keyboard avoidance for forms
 - Tokens from the theme. No raw colors or sizes that have a token
+- The mockup's region names on the same parts: `data-ui` where the screen also runs in a browser (Expo web: `dataSet={{ ui: "<name>" }}`), `testID="<name>"` on native
 
 ### Step 4: Accessibility (platform)
 `accessibilityLabel`/`Semantics` on icons and images; `accessibilityRole`; dynamic type/text scaling without clipping; touch targets ≥ 44pt/48dp; screen-reader focus order; announce errors and loading changes; no information carried by color alone.
@@ -45,7 +46,7 @@ Follow [MOBILE_TEMPLATES.md](references/MOBILE_TEMPLATES.md) for the framework a
 No secrets in the bundle or in source. Tokens go in secure storage (Keychain/Keystore via the platform's secure store); no PII in logs; certificate pinning only if the threat model asks for it.
 
 ### Step 6: Verify
-Run the role's commands. Run on a simulator or emulator when the toolchain is available, and save screenshots of each state to `docs/delivery/milestones/<ms>/screens/`. Say so if it isn't available.
+Run the role's commands. Run on a simulator or emulator when the toolchain is available, and save screenshots of each state to `docs/delivery/milestones/<ms>/screens/`. Say so if it isn't available. A screen that runs in a browser also passes `check-ui.sh` and `check-fidelity.sh <mockup.html> <url> --width 390` (build-design-system → scripts), clean or explained; compare native screens with the `.mobile.png` by eye. Screenshots show the demo seed.
 
 ## Integration with Other Skills
 - **design-inspiration:** load it before UI work

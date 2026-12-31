@@ -199,7 +199,7 @@ Step ids come from `.claude/skills/deliver/references/workflow.md`, the source o
 | `research` (conditional) | researcher-agent | `PRD.md › Research notes`: 5 comparable products, table stakes, pitfalls |
 | `ba` | ba-agent | `PRD.md › Analysis`: personas, permissions, journeys, business rules, entities, NFRs, Given/When/Then AC |
 | `discovery` | product-manager ⇄ product-owner-reviewer, solution-architect ⇄ architect-reviewer, cybersecurity-agent (cond.), uiux-agent (brand) ⇄ design-reviewer | `PRD.md` (complete, with every diagram D0–D8 inline), `ARCHITECTURE.md › Research`, `ARCHITECTURE.md`, `THREAT-MODEL.md`, `DESIGN.md › Directions`, ADRs |
-| `g1` | **you** | Approve the PRD and architecture direction, **confirm the tech stack** (or name your own), and **pick the visual direction**. Does not start coding |
+| `g1` | **you** | Approve the PRD and architecture direction, **confirm the tech stack** (or name your own), and **pick the visual direction** and the layout of the two main screens. Does not start coding |
 
 ### 2 · Plan & Design (lane `plan`)
 | Step | Who | Output |
@@ -338,8 +338,8 @@ Questions reach you only at gates, at most 5 per gate, in plain language, each w
 | Plan & Design | database-architect | sonnet | Conceptual → logical → physical data model |
 | | api-designer | sonnet | Contracts, API guidelines, mocks, contract tests |
 | | integration-engineer | sonnet | Third-party integrations catalog and adapters |
-| | uiux-agent | sonnet | Design research, brand directions, UX structure, tokens, design system, mockups, assets, design QA |
-| | design-reviewer | sonnet | Independent design review incl. the WCAG contrast check |
+| | uiux-agent | sonnet; **opus** for directions, layouts and key screens | Design research, brand directions, UX structure, tokens, design system, mockups, assets, design QA |
+| | design-reviewer | sonnet; **opus** for the same three | Independent design review incl. the WCAG contrast check |
 | | architect-reviewer | sonnet | Architecture review before G1, DevOps plan review, cross-design alignment |
 | | delivery-planner | sonnet | Milestones, tickets, dependencies, the tracker |
 | | docs-writer | haiku | Docs index, features, database doc, system flows, ADR index, code map, README, CHANGELOG |
@@ -384,6 +384,8 @@ Bundled scripts:
 - `sync-diagrams.sh`: copies every diagram from the PRD into ARCHITECTURE.md §14.
 - `check-tokens.sh`: validates the DTCG token file, resolves aliases, checks WCAG contrast and OKLab distinctness (brand vs status colors, with protanopia/deuteranopia simulation) per theme, and emits CSS variables.
 - `render-png.sh`: mockups to PNG with Playwright, falling back to Chrome headless.
+- `check-ui.sh`: what a mockup or a built screen really draws: readability faults, the default AI look, names that look like test data.
+- `check-fidelity.sh`: a built screen against its approved mockup, region by region (position, size, font, colour, corners, gaps), with a side-by-side picture. Every UI ticket passes it, or explains each difference, before review.
 - `check-migrations.sh`: migration safety checks.
 - `check-ownership.sh`: every changed file belongs to the role that changed it.
 - `app.sh start | stop | test | build | status | services | clean`: runs the product locally from `project.json`; one set of services in Docker, or SQLite when Docker is not running. `services` starts only the services (the orchestrator, once, before parallel work); `clean` removes leftover containers (`--volumes`: unused volumes too); `stop --app` stops only the app. In an agent's worktree it uses the running services and never starts or stops containers.
@@ -475,7 +477,7 @@ Three rules hold across these documents:
 ---
 
 ## Brand and design
-- **At G1 the client chooses the look.** The uiux-agent first researches 6–10 current references (design galleries, palette and type sources; patterns only, never copies). With no brand, the uiux-agent proposes 2–3 visual directions (safe, evolved, bold) as boards. With a partial brand it extends what exists. With a full brand it audits it.
+- **At G1 the client chooses the look.** The uiux-agent first researches 6–10 current references (design galleries, palette and type sources; patterns only, never copies). With no brand, the uiux-agent proposes 2–3 visual directions (safe, evolved, bold) as boards. With a partial brand it extends what exists. With a full brand it audits it. Each direction has one **signature element** that only makes sense for this product. For the two most important screens the client also picks one of **three clickable layouts that differ in structure** (`APP_COMPOSITIONS.md`); equal metric cards over a table need a written reason.
 - **In Plan & Design the chosen direction becomes a system:**
   - brand guidelines and voice and tone;
   - W3C DTCG design tokens in three tiers (primitive → semantic → component), with light and dark themes, WCAG contrast pairs and brand-vs-status distinctness checked by `check-tokens.sh`;
@@ -485,10 +487,11 @@ Three rules hold across these documents:
   - text wireframes and flows;
   - HTML mockups of every screen and state, rendered to PNG;
   - mockups composed from a token-driven base (`mockup-kit.css`: app shell, cards, KPI tiles, forms, tables, auth) and proven page layouts (`PAGE_LAYOUTS.md`), after the designer captures and looks at real reference pages (`render-png.sh <url>`); each key screen gets a polish pass and must meet measurable craft rules next to its references; logos are explored as thumbnails on a logo board (`logo-board.sh`), wordmarks are set from a chosen font and refined (`wordmark.sh`), and only marks scoring 22 of 30 with no "basic" tells reach the client;
+  - one sample-data file (`mockups/sample-data.json`) behind the mockups, the demo seed and the screenshots;
   - the brand asset kit: an original SVG logo and custom icons, drawn after researching 8–12 current marks online (`LOGO_AND_ICONS.md`), and animated illustrations about the product for the landing page, auth screens, onboarding and empty states (`ILLUSTRATIONS_AND_ANIMATION.md`). Drawn SVG is the default; generated images are used only when the client approves the tool's cost and licence at G1. `check-assets.sh` checks SVG safety, reduced motion and size budgets.
 
   The design-reviewer reviews all of it, and it is frozen at G2.
-- **During the build,** components use semantic tokens only (raw values are a review finding). Motion follows `MOTION_AND_3D.md`: the right technique for each need (CSS, Motion, View Transitions, scroll-driven CSS, GSAP, Lottie), only compositor properties, motion tokens and reduced motion, no long frames; 3D (Three.js) only when the direction is Spatial or the PRD names the benefit, then loaded late, compressed, render-on-demand and with a fallback. Each UI milestone gets a design QA against the mockups before its Milestone Build Review.
+- **During the build,** components use semantic tokens only (raw values are a review finding). Motion follows `MOTION_AND_3D.md`: the right technique for each need (CSS, Motion, View Transitions, scroll-driven CSS, GSAP, Lottie), only compositor properties, motion tokens and reduced motion, no long frames; 3D (Three.js) only when the direction is Spatial or the PRD names the benefit, then loaded late, compressed, render-on-demand and with a fallback. Each UI ticket is compared with its mockup by `check-fidelity.sh` before review, and each UI milestone gets a sampled design QA before its Milestone Build Review.
 
 ---
 
@@ -531,7 +534,7 @@ Details: `.claude/skills/deliver/references/factory.md`.
 
 ## Cost and token efficiency
 (`.claude/skills/deliver/references/cost.md`)
-- **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else. An agent escalates to opus for one call only after two failures or a P1 design flaw.
+- **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else, except that the designer and the design reviewer use opus for directions, layouts and key screens. An agent escalates to opus for one call only after two failures or a P1 design flaw.
 - **Profiles** (`DELIVERY_PROFILE`):
   - `lean`: fewer directions, key-screen mockups, 2 review rounds, 3 parallel agents.
   - `standard` (the default).

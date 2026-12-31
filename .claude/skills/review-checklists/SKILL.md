@@ -34,12 +34,12 @@ user-invocable: false
 - [ ] Review comments explain why, cite the file and line, give the fix, and name what was done well.
 
 ## Frontend
-- [ ] It matches the approved mockups and the DESIGN.md › Components component specs (compare the screenshots with `mockups/`).
+- [ ] It matches the approved mockups and the DESIGN.md › Components component specs: `check-fidelity.sh <mockup.html> <the running screen URL>` is clean, or each line is explained, for every screen this ticket built (you re-ran it). Without a renderer, compare the screenshots with `mockups/` and say "not checked".
 - [ ] Visual values come only from the generated token theme: no raw colors, sizes, radii, shadows or durations in components.
 - [ ] Loading, empty, error, success and no-permission states all exist.
 - [ ] Accessibility: labels, focus order and visibility, keyboard operation, contrast, ARIA only where needed.
 - [ ] Dialogs: focus moves in on open and returns to the trigger on close; the page behind does not scroll while it is open; opening and closing it fast (twice within 60 ms) or clicking its trigger 5 times quickly leaves one dialog and a working page.
-- [ ] `check-ui.sh <the running screen URL>` (needs Node + playwright, which the E2E setup installs) shows no unexplained finding on the screens this ticket built.
+- [ ] `check-ui.sh <the running screen URL>` (needs Node + playwright, which the E2E setup installs) shows no unexplained finding on the screens this ticket built, `testData` included: the screenshots show the demo seed, not test leftovers.
 - [ ] Not the default AI look (design-inspiration UI_QUALITY_BAR §5a): palette, radii, shadows and layout come from the design system.
 - [ ] API calls use the generated client, handle every contract error, and don't trust client-side checks for security.
 - [ ] Forms (FORMS_AND_VALIDATION.md): the project's form and schema library, the shared/contract schema, validation on blur and submit, first-invalid focus, accessible errors, server field errors mapped, no double submit, schema tests with boundary values.
@@ -121,8 +121,8 @@ user-invocable: false
 - [ ] Every component shown is specified in DESIGN.md › Components, with all its states, and looks the same everywhere.
 - [ ] Every component and key screen passes design-inspiration → `UI_QUALITY_BAR.md` (16 of 20, no zero) and follows its `COMPONENTS_*.md` entry; built components are on the dev-only gallery page.
 - [ ] Every key screen (default + one unhappy state) exists at desktop and mobile size as a real render; every other state is a described row in the states matrix (every state rendered only in the thorough profile).
-- [ ] `check-ui.sh` has run on every key screen; each finding is fixed or explained. The UI_QUALITY_BAR §2 vetoes and the three-second test pass; brand directions pass the difference test.
-- [ ] Sample data looks real (UI_QUALITY_BAR check 9): uneven numbers, varied timestamps, names of different lengths, one shared scenario.
+- [ ] `check-ui.sh` has run on every key screen; each finding is fixed or explained. The UI_QUALITY_BAR §2 vetoes and the three-second test pass; brand directions pass the difference test, each with a signature element that fails the product-name swap; the layout variants differ in structure (APP_COMPOSITIONS §2).
+- [ ] Sample data looks real (UI_QUALITY_BAR check 9): uneven numbers, varied timestamps, names of different lengths, one shared scenario, all from `mockups/sample-data.json`.
 - [ ] Logo and custom icons: researched references recorded, original, readable at 16 px, custom icons on the set's grid (LOGO_AND_ICONS.md). Illustrations are about this product, animated calmly with a reduced-motion frame, within budget; generated images only with recorded approval. `check-assets.sh` passes.
 - [ ] Copy follows the brand voice, the word list and the BA glossary; client copy is marked.
 - [ ] Accessibility: contrast, visible focus, targets, labels, landmarks and headings, no color-only meaning, 320 px reflow, reduced motion.

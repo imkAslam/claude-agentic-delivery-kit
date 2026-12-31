@@ -46,6 +46,7 @@ Use the matching template in [FRAMEWORK_TEMPLATES.md](references/FRAMEWORK_TEMPL
 - The generated client for every API call, handling each error code the contract defines
 - All states from `DESIGN.md › UX`
 - Semantic HTML first, ARIA only where it's needed
+- The mockup's `data-ui="<name>"` on the same regions of a page, on the element that draws the background (`check-fidelity.sh` compares them)
 
 ### Step 5: Apply the tokens
 Use the project's semantic tokens (e.g. `bg-primary text-on-primary`, `var(--color-primary)`, `theme.palette.primary`). **Never hardcode hex, rgb or pixel values that have a token.** If a token is missing, report `NEEDS: uiux — token <name> — <use>`.
@@ -57,7 +58,7 @@ Labels for every control; visible focus; keyboard support (Tab order, Enter/Spac
 More than about 200 rendered rows → virtualize. Frequent updates → memoize, or use fine-grained state. Heavy computation → move it off the main thread. Route-level code splitting for large pages. Size images and lazy-load them. Follow coding-foundations → PERFORMANCE.md §3 and keep the PRD §6 budgets.
 
 ### Step 8: Verify and capture evidence
-Run the role's `lint`, `typecheck` and `test`. Add the component to the **dev-only gallery page** in all its states with realistic content (design-inspiration → `UI_QUALITY_BAR.md` §4), start the app (`app.sh start`), check it against the ten quality checks at desktop and mobile width, and save one screenshot of the screen (and one of the component's gallery section) to `docs/delivery/milestones/<ms>/screens/`, so the reviewer can compare them with the mockups.
+Run the role's `lint`, `typecheck` and `test`. Add the component to the **dev-only gallery page** in all its states with realistic content (design-inspiration → `UI_QUALITY_BAR.md` §4), start the app (`app.sh start`), check it against the ten quality checks at desktop and mobile width, and save one screenshot of the screen (and one of the component's gallery section) to `docs/delivery/milestones/<ms>/screens/`, so the reviewer can compare them with the mockups. The screenshot shows the demo seed (`mockups/sample-data.json`), never records left by tests. For each screen, `check-ui.sh` and `check-fidelity.sh` are clean or explained (frontend-engineer, step 4a).
 
 ## Integration with Other Skills
 - **design-inspiration:** always load it before UI work

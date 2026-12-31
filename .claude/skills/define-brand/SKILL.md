@@ -35,8 +35,16 @@ Follow [DESIGN_RESEARCH.md](references/DESIGN_RESEARCH.md): 6–10 current refer
 ### Step 2: Visual directions (for G1)
 Fill [BRAND_DIRECTIONS_TEMPLATE.md](references/BRAND_DIRECTIONS_TEMPLATE.md) → `docs/delivery/DESIGN.md › Directions`. For each direction, build one self-contained HTML board in `docs/delivery/brand/directions/<A|B|C>-board.html` (mood words, palette with contrast results, type pairing, shape and density, iconography, imagery, **three logo concepts researched and drawn per [LOGO_AND_ICONS.md](references/LOGO_AND_ICONS.md)** at 16–256 px (explored as thumbnails, scored, and shown on the `scripts/logo-board.sh` sheet; wordmarks from `scripts/wordmark.sh`), a static frame of the auth illustration in the direction's style, one key screen and a component strip), and render it to PNG at 1440×900 (same render commands as the mockups). Give each direction a **different visual style** from [VISUAL_STYLES.md](references/VISUAL_STYLES.md) (Minimalism, Lightweight, Glassmorphism, Liquid glass, Neumorphism, Spatial UI, or a style the client names), chosen for the product and the personas, and apply its guardrails. Choose each palette with [COLOR_METHOD.md](references/COLOR_METHOD.md): hue from the domain meaning, personas and competitor gap; status hues reserved; the **60-30-10** split (60% dominant, 30% secondary, 10% accent); OKLCH scales; the rationale recorded. **Every direction has a light and a dark palette**; check both with `bash .claude/skills/build-design-system/scripts/check-tokens.sh --theme <direction-dark.json> <direction-tokens.json>` (contrast + distinctness) and show the result on the board.
 
+Each direction also names its **signature element**: one thing that only makes sense for this product, with the reason, shown beside captures of 2–3 real products (template → Signature element).
+
+### Step 2a: Layout variants (for G1)
+Take the product's **two most important screens** from the journeys and say why these two (most used, or where the product's value shows). For each, build **three layouts that differ in structure** (what is biggest, the reading order, the navigation, the density) from design-inspiration → `APP_COMPOSITIONS.md`: at least three of its §2 questions answered differently. A row of equal metric cards over a table is the default template: only with a written reason, and never more than one of the three.
+- `docs/delivery/brand/layouts/<screen>-{1,2,3}.html`: self-contained and **clickable** (navigation, selecting an item, opening a detail, the main action), all in the recommended direction's look with its signature element, with the real content of `mockups/sample-data.json` (MOCKUP_TEMPLATE → Sample data).
+- `docs/delivery/brand/layouts/compare.html`: one page with the three of each screen next to each other (scaled iframes that link to the full page), and under each one line on what it is best at and what it gives up; the recommendation marked. Render it to `compare.png`.
+- Run `check-ui.sh` on all six and fix what it finds. A fresh brand gets all six; an existing full brand (case A) still gets the layouts, in its own look. Skip only for a product with no screens.
+
 ### Step 3: Queue the client decision
-Queue **one business question** for G1: "Which visual direction?" with the options, one line on what each says about the product, and a **recommended** direction tied to the personas and the goals. Queue client-only items separately (product name, ownership of an existing logo, trademark checks, paid fonts or stock imagery: each is a cost or legal decision). When SYSTEM-PROFILE lists an image or video generation tool, also queue "Generated or drawn images for the landing page and sign-in?" with the cost and licence of each (build-design-system → ILLUSTRATIONS_AND_ANIMATION §4); the recommended default is drawn. Never ask the client about tokens, scales or component details.
+Queue **one business question** for G1: "Which visual direction?" with the options, one line on what each says about the product, and a **recommended** direction tied to the personas and the goals. Queue **one more question for both layouts** ("Which layout for <A> and <B>?", the recommended pair first): the structure holds whichever direction is chosen; the look follows the direction in design mode. Queue client-only items together, as one question with the defaults (product name, ownership of an existing logo, trademark checks, paid fonts or stock imagery: each is a cost or legal decision). When SYSTEM-PROFILE lists an image or video generation tool, also add to it "Generated or drawn images for the landing page and sign-in?" with the cost and licence of each (build-design-system → ILLUSTRATIONS_AND_ANIMATION §4); the recommended default is drawn. Never ask the client about tokens, scales or component details.
 
 ### Step 4: Brand guidelines (lane plan)
 For the chosen direction, write `docs/delivery/DESIGN.md › Brand` with [BRAND_GUIDELINES_TEMPLATE.md](references/BRAND_GUIDELINES_TEMPLATE.md). The values become `docs/delivery/tokens.json` through the **build-design-system** skill (the same agent writes both, so names never drift).
@@ -60,9 +68,9 @@ Every board and asset renders (PNG next to the HTML/SVG); every palette passes `
 
 ## Integration with Other Skills
 - **build-design-system:** turns DESIGN.md › Brand into tokens.json, DESIGN.md › Components and the mockups; owns the contrast checker
-- **design-inspiration:** the load order every UI agent follows (the brand files come first)
+- **design-inspiration:** the load order every UI agent follows (the brand files come first); the compositions for the layout variants
 - **intake-readiness:** the brand dimension of the readiness score
-- **gate-review:** the direction choice is one of the G1 business questions
+- **gate-review:** the direction and the layouts are two of the G1 business questions
 
 ## File Structure
 ```

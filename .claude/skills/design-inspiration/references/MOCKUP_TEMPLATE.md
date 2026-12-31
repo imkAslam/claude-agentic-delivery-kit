@@ -6,7 +6,21 @@ Mockups are **static, self-contained HTML** in `docs/delivery/mockups/<screen-id
 `<screen-id>-<state>.html` → `S-03-orders-list-default.html`, `S-03-orders-list-empty.html`, `S-03-orders-list-error.html`. Every screen in the `DESIGN.md › UX` inventory has at least default, empty/loading and error variants where they apply.
 
 ## Build from the kit
-Start every key screen from a design-inspiration → `PAGE_LAYOUTS.md` composition, and compose it from **`mockup-kit.css`**: copy `.claude/skills/build-design-system/assets/mockup-kit.css` once to `docs/delivery/mockups/mockup-kit.css` and link it right after the token `<style>` block (`<link rel="stylesheet" href="mockup-kit.css">`). The kit gives the app shell, page header, cards, KPI tiles, buttons, fields, badges, tables, tabs, alerts, empty states and the auth split, all from the tokens; a screen's own `<style>` only adds what its component spec needs. Before review, do the polish pass (UI_QUALITY_BAR §3 step 0).
+Start each key screen from the layout the client chose at G1, or else a composition from `APP_COMPOSITIONS.md` (app screens) or `PAGE_LAYOUTS.md`, and compose it from **`mockup-kit.css`**: copy `.claude/skills/build-design-system/assets/mockup-kit.css` once to `docs/delivery/mockups/mockup-kit.css` and link it right after the token `<style>` block (`<link rel="stylesheet" href="mockup-kit.css">`). The kit gives the app shell, page header, cards, KPI tiles, buttons, fields, badges, tables, tabs, alerts, empty states and the auth split, all from the tokens; a screen's own `<style>` only adds what its component spec needs. Before review, do the polish pass (UI_QUALITY_BAR §3 step 0).
+
+## Mark the regions
+Put `data-ui="<name>"` on the 5–12 parts that make up the screen: navigation, page header, main action, the signature element, each main block and what stands out inside it. Names are short, in kebab-case, say what the part is (`waiting-list`, not `card-2`), and appear once per screen (on a repeated row or card, mark the first only). Put the mark on the element that draws the background and corners. The engineer uses the same names in the built screen, and `build-design-system/scripts/check-fidelity.sh` compares the two.
+
+## Sample data
+Every mockup, the demo seed and the review screenshots show the same people and records, from **`docs/delivery/mockups/sample-data.json`**. The uiux-agent owns it and writes it before the first mockup, from the entities and glossary in `PRD.md › Analysis`:
+```json
+{ "scenario": "One sentence: whose day this is, and the date it plays on",
+  "entities": { "<entity>": [ { "<field>": "<value>" } ] },
+  "cases": { "empty": "<entity with no records>", "longest": "<entity>/<id>", "extreme": "<entity>/<id>: why" } }
+```
+- 8–15 records for each entity the key screens show, with the field names of the BA's entities, linked by id, consistent with each other (totals add up, dates in order).
+- Names of different lengths and origins ("Bo Li", "Maximiliane Oyelaran-Fitzgerald"); uneven numbers (1,238, never 1,000); at least one long text, one missing optional value, one zero, one very large value and one overdue date.
+- All made up: no real person, no secret; emails end in `example.com`. Never "Test User", "Item 1" or a random code after a name.
 
 ## Skeleton
 ```html
@@ -30,8 +44,8 @@ Start every key screen from a design-inspiration → `PAGE_LAYOUTS.md` compositi
 </style>
 </head>
 <body>
-  <header><!-- top bar --></header>
-  <main><!-- page header, content, states --></main>
+  <header data-ui="top-bar"><!-- top bar --></header>
+  <main><!-- data-ui="page-header", data-ui="<block>"…, states --></main>
 </body>
 </html>
 ```

@@ -12,7 +12,8 @@ A run writes **few documents, each with one owner and a length limit.** Everythi
 | `DATA-MODEL.md` | database-architect | 500 | g2 |
 | Contracts (`contracts.paths`) | api-designer | — | g2 |
 | `DESIGN.md` | **Directions** (for G1; the chosen one stays, the others are deleted after G1) · **Brand** · **UX**: flows, screen inventory, states matrix, copy · **Components**: only what differs from the UI library (uiux-agent) | 800 | g1 (Directions), g2 |
-| `tokens.json` (+ themes), `mockups/` (key screens: default + one unhappy state), `brand/` | uiux-agent | — | g2 |
+| `tokens.json` (+ themes), `mockups/` (key screens: default + one unhappy state), `brand/` | uiux-agent | — | g2 (`brand/directions/`, `brand/layouts/`: g1) |
+| `mockups/sample-data.json` | The one set of made-up records shown in the mockups, the demo seed and the screenshots: written by the uiux-agent from the BA's entities (MOCKUP_TEMPLATE); the backend's demo seed loads it, nobody copies it by hand | — | g2 |
 | `PLAN.md` | **Progress** (generated at the top by `delivery-state.sh` after every change: the run checklist and every ticket's status and checklist; never edited by hand) · **Milestones** · **Tickets** (the index: one row per ticket, linking to its file) · **Quality**: checks and thresholds · **Test cases**: one line per AC, the journeys for end-to-end (qa-agent) · **Features**: status table (docs-writer) | 400 + 12 per ticket | g2 |
 | `tickets/<ID>-<slug>.md` | One file per ticket, flat folder: the planner's content (or triage's, for a bug) under a status block that `delivery-state.sh` regenerates after every change (tracker → local.md) | 60 each | g2 (planned tickets) |
 | `milestones/<ms>/REVIEW.md` | **Build** (what was built) · **Tickets** (one row each: commit, verdict, commands and results) · **Checks** · **Run guide** · **Design QA** · **Performance** · **Improvement report** (orchestrator) | 200 | mbr |

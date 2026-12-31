@@ -27,7 +27,7 @@ Evidence helper: `await page.screenshot({ path: \`docs/delivery/milestones/<ms>/
 Never use CSS classes, DOM position or generated ids.
 
 ## Data and isolation
-- Each test seeds its own data through the API or factories, and uses unique values (suffixed with the test id).
+- Each test seeds its own data through the API or factories, and uses unique values (suffixed with the test id) in fields such as the email or reference, not in names people read. Screenshots for review and design QA come from the demo seed, never from a database the tests filled.
 - Store authentication state per role once in a fixture. Don't log in through the UI in every test.
 - No order dependence between tests. Tests can run in parallel.
 - External services (payment, email) run in their sandbox or test mode, or as contract mocks. Never production.
