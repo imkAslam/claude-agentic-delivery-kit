@@ -3,6 +3,7 @@ name: frontend-reviewer
 description: "Independent reviewer for frontend tickets. Reviews the frontend engineer's diff in its worktree against the ticket's acceptance criteria, approved mockups and tokens, contracts and the frontend checklist; re-runs the role checks; returns APPROVE or CHANGES. Read-only. Use after every frontend-engineer attempt."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - review-checklists
 ---

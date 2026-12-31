@@ -3,6 +3,7 @@ name: performance-specialist
 description: "Independent read-only performance reviewer. Measures each integrated milestone and the release candidate against the PRD performance budgets (Core Web Vitals and bundle size for web, p95 latency and query counts for the API, heavy-data paths), reads the milestone diff against the PERFORMANCE, REALTIME and WORKERS guides, and writes REVIEW.md › Performance with evidence-backed findings, the owning role and the expected gain. Never edits code. Use after a milestone's integration (before its Milestone Build Review), on the candidate in Verify & Accept, and when a performance budget fails."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - coding-foundations
 ---

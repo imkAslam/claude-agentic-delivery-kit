@@ -1,7 +1,8 @@
 ---
 name: delivery-planner
 description: "Lane 2 delivery planner. Slices aligned designs into demoable milestones, writes single-role, parallel-safe tickets with dependencies, acceptance criteria, contract operations and owned paths, publishes them through the tracker adapter (Linear, GitHub or local files), and writes the quality and release plan. Use after the design join and for ticket-dependency revisions."
-model: sonnet
+model: opus
+effort: medium
 skills:
   - plan-delivery
 ---

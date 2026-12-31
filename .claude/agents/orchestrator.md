@@ -22,7 +22,7 @@ Start every session from the state, not from memory: `delivery-state.sh summary`
 ### 2. Assign work that can run in parallel
 - Give each agent one clear brief (`deliver/references/briefs.md`): numbered `SCOPE`, `NOT IN SCOPE`, `DONE WHEN`, the inputs and the owned paths.
 - In the build lane, start the milestone branch (`delivery-state.sh branch milestone <ms>`: it refuses until the previous milestone is merged into `develop`) and run `plan-check <ms>` before dispatching. Create each ticket branch with `branch ticket <id>` and put it in the brief. Then start **every ready ticket** in one message, up to `DELIVERY_MAX_PARALLEL`, each in its own worktree. **Keep the line full:** when one finishes, start the next ready one at once, and hand approved tickets to the integrator right away (one integrator at a time, up to 3 tickets per call). Independent tickets never wait for each other.
-- Every agent runs on its own default model. Pass `model: "opus"` only for the calls `cost.md` §2 names: design directions, layout variants, key screens and their reviews, or an escalation.
+- Every agent runs on its own model and effort (`cost.md` §2). Pass `model: "opus"` only to escalate, after a sonnet agent failed the same task twice.
 - Record each agent (`agent set ticket:<id> <agent-id>`) and each status change when it happens.
 
 ### 3. Track every agent

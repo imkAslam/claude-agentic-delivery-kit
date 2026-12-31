@@ -2,7 +2,8 @@
 name: architect-reviewer
 description: "Independent read-only reviewer of the architecture before G1 (research, PRD §10–§12, ARCHITECTURE §12–§13), of the DevOps plan and of cross-runner design alignment in Lane 2. Checks the plan against the architecture, NFRs and threat model, and checks that contracts, UI/UX, test cases and DevOps plan agree. Use after ARCHITECTURE.md › Operations is drafted and at the 'align design revisions' join."
 tools: Read, Grep, Glob
-model: sonnet
+model: opus
+effort: medium
 skills:
   - design-architecture
 ---

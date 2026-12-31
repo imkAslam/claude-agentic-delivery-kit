@@ -3,6 +3,7 @@ name: release-reviewer
 description: "Lane 5 independent release reviewer. Checks the release package (immutable artifact identity, traceability to the accepted candidate, migrations and backups, CI-only deployment plan with go/no-go thresholds, rehearsed app and data rollback, operations handoff) before G3. Read-only. Use after the devops-engineer prepares a release and after each release correction."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - release-docs
 ---

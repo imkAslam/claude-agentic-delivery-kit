@@ -325,37 +325,37 @@ Questions reach you only at gates, at most 5 per gate, in plain language, each w
 ---
 
 ## The agent team
-| Lane | Agent | Model | Role |
+| Lane | Agent | Model, effort | Role |
 |---|---|---|---|
-| Preflight | system-detector | haiku | Repository, toolchain, tracker/CI/hosting access, capabilities → `SYSTEM-PROFILE.md` |
-| Understand | intake-agent | sonnet | Evidence, supersession, readiness score |
-| | researcher-agent | sonnet | Comparable products with fetched sources (conditional) |
-| | ba-agent | sonnet | Personas, journeys, rules, entities, acceptance criteria |
-| | product-manager | sonnet | Owns `PRD.md`, milestone slicing |
-| | product-owner-reviewer | sonnet | Independent PRD review |
-| | solution-architect | **opus** | Architecture research, layered design, diagrams, ADRs, boundaries |
-| | cybersecurity-agent | sonnet | Threat model; security tickets in the build |
-| Plan & Design | database-architect | sonnet | Conceptual → logical → physical data model |
-| | api-designer | sonnet | Contracts, API guidelines, mocks, contract tests |
-| | integration-engineer | sonnet | Third-party integrations catalog and adapters |
-| | uiux-agent | sonnet; **opus** for directions, layouts and key screens | Design research, brand directions, UX structure, tokens, design system, mockups, assets, design QA |
-| | design-reviewer | sonnet; **opus** for the same three | Independent design review incl. the WCAG contrast check |
-| | architect-reviewer | sonnet | Architecture review before G1, DevOps plan review, cross-design alignment |
-| | delivery-planner | sonnet | Milestones, tickets, dependencies, the tracker |
-| | docs-writer | haiku | Docs index, features, database doc, system flows, ADR index, code map, README, CHANGELOG |
-| Build | frontend-engineer / frontend-reviewer | sonnet | Web UI |
-| | backend-engineer / backend-reviewer | sonnet | API, data, server-side |
-| | mobile-engineer / mobile-reviewer | sonnet | Mobile app (only when the PRD has one) |
-| | devops-engineer / devops-reviewer | sonnet | CI/CD, IaC, containers, environments, releases |
-| | integration-reviewer | sonnet | Adapters, webhooks, sync jobs |
-| | database-reviewer | sonnet | Any schema, migration or query change |
-| | security-reviewer | sonnet | Security tickets and security-sensitive diffs |
-| | integrator | sonnet | Merges, ownership and hygiene checks, end-to-end journey, milestone package |
-| | performance-specialist | sonnet | Measures each milestone and the candidate against the performance budgets (read-only) |
-| Verify | qa-agent | sonnet | Test cases (plan), E2E automation (build), execution (verify) |
-| | quality-security-agent | sonnet | Dependency audit, secret scan, optional SonarQube / CodeRabbit / authorized DAST |
-| | security-auditor | **opus** | Scoped, authorized manual security audit |
-| Release | release-reviewer | sonnet | Independent release package review |
+| Preflight | system-detector | haiku, medium | Repository, toolchain, tracker/CI/hosting access, capabilities → `SYSTEM-PROFILE.md` |
+| Understand | intake-agent | sonnet, medium | Evidence, supersession, readiness score |
+| | researcher-agent | sonnet, medium | Comparable products with fetched sources (conditional) |
+| | ba-agent | sonnet, medium | Personas, journeys, rules, entities, acceptance criteria |
+| | product-manager | **opus**, medium | Owns `PRD.md`, milestone slicing |
+| | product-owner-reviewer | sonnet, high | Independent PRD review |
+| | solution-architect | **opus**, high | Architecture research, layered design, diagrams, ADRs, boundaries |
+| | cybersecurity-agent | **opus**, medium | Threat model; security tickets in the build |
+| Plan & Design | database-architect | **opus**, medium | Conceptual → logical → physical data model |
+| | api-designer | **opus**, medium | Contracts, API guidelines, mocks, contract tests |
+| | integration-engineer | sonnet, high | Third-party integrations catalog and adapters |
+| | uiux-agent | **opus**, medium | Design research, brand directions, UX structure, tokens, design system, mockups, assets, design QA |
+| | design-reviewer | **opus**, medium | Independent design review incl. the WCAG contrast check |
+| | architect-reviewer | **opus**, medium | Architecture review before G1, DevOps plan review, cross-design alignment |
+| | delivery-planner | **opus**, medium | Milestones, tickets, dependencies, the tracker |
+| | docs-writer | haiku, medium | Docs index, features, database doc, system flows, ADR index, code map, README, CHANGELOG |
+| Build | frontend-engineer / frontend-reviewer | sonnet, high | Web UI |
+| | backend-engineer / backend-reviewer | sonnet, high | API, data, server-side |
+| | mobile-engineer / mobile-reviewer | sonnet, high | Mobile app (only when the PRD has one) |
+| | devops-engineer / devops-reviewer | sonnet, high | CI/CD, IaC, containers, environments, releases |
+| | integration-reviewer | sonnet, high | Adapters, webhooks, sync jobs |
+| | database-reviewer | sonnet, high | Any schema, migration or query change |
+| | security-reviewer | **opus**, medium | Security tickets and security-sensitive diffs |
+| | integrator | sonnet, medium | Merges, ownership and hygiene checks, end-to-end journey, milestone package |
+| | performance-specialist | sonnet, high | Measures each milestone and the candidate against the performance budgets (read-only) |
+| Verify | qa-agent | sonnet, medium | Test cases (plan), E2E automation (build), execution (verify) |
+| | quality-security-agent | sonnet, high | Dependency audit, secret scan, optional SonarQube / CodeRabbit / authorized DAST |
+| | security-auditor | **opus**, high | Scoped, authorized manual security audit |
+| Release | release-reviewer | sonnet, high | Independent release package review |
 
 Reviewers are read-only. Engineers write only inside their role's owned paths. Each agent preloads only its primary skill(s) and reads the others on demand.
 
@@ -384,7 +384,7 @@ Bundled scripts:
 - `sync-diagrams.sh`: copies every diagram from the PRD into ARCHITECTURE.md §14.
 - `check-tokens.sh`: validates the DTCG token file, resolves aliases, checks WCAG contrast and OKLab distinctness (brand vs status colors, with protanopia/deuteranopia simulation) per theme, and emits CSS variables.
 - `render-png.sh`: mockups to PNG with Playwright, falling back to Chrome headless.
-- `check-ui.sh`: what a mockup or a built screen really draws: readability faults, the default AI look, names that look like test data.
+- `check-ui.sh`: what a mockup or a built screen really draws, at five widths from phone to desktop: overlapping or squeezed text, sideways scroll, readability faults, the default AI look, names that look like test data.
 - `check-fidelity.sh`: a built screen against its approved mockup, region by region (position, size, font, colour, corners, gaps), with a side-by-side picture. Every UI ticket passes it, or explains each difference, before review.
 - `check-migrations.sh`: migration safety checks.
 - `check-ownership.sh`: every changed file belongs to the role that changed it.
@@ -534,7 +534,7 @@ Details: `.claude/skills/deliver/references/factory.md`.
 
 ## Cost and token efficiency
 (`.claude/skills/deliver/references/cost.md`)
-- **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else, except that the designer and the design reviewer use opus for directions, layouts and key screens. An agent escalates to opus for one call only after two failures or a P1 design flaw.
+- **Model and effort per agent:** opus for the roles that decide what everyone builds or guard security (architect, data model, interfaces, requirements, design, planning, security); sonnet with high effort for engineers and reviewers, sonnet with medium effort for analysis, testing and merging; haiku for detection and documentation. An agent escalates to opus for one call only after two failures.
 - **Profiles** (`DELIVERY_PROFILE`):
   - `lean`: fewer directions, key-screen mockups, 2 review rounds, 3 parallel agents.
   - `standard` (the default).
@@ -647,14 +647,14 @@ It runs over 400 checks against throwaway fixtures, covering:
 
 ## Customizing
 - **Add a role:**
-  1. Add an agent in `.claude/agents/` (frontmatter: `name`, `description`, `tools`, `model`, `skills`).
+  1. Add an agent in `.claude/agents/` (frontmatter: `name`, `description`, `tools`, `model`, `effort`, `skills`).
   2. Add its paths to `project.json → roles`.
   3. Add a triage route in `triage.md`.
   4. Add a reviewer pairing in `workflow.md`.
 - **Add a hosting target:** add `.claude/skills/ship/targets/<target>.md`, following the existing targets' contract.
 - **Add a tracker or CI:** add a reference under the `tracker` or `ci` skill with the same operations.
 - **Change the gates or loops:** edit `workflow.md` and `gates.md` (the source of truth), then re-run the hook tests.
-- **Make it cheaper or more thorough:** change `DELIVERY_PROFILE`, `DELIVERY_MAX_PARALLEL` or the `model:` of individual agents.
+- **Make it cheaper or more thorough:** change `DELIVERY_PROFILE`, `DELIVERY_MAX_PARALLEL` or the `model:` and `effort:` of individual agents.
 
 ---
 

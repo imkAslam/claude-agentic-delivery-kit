@@ -3,6 +3,7 @@ name: backend-reviewer
 description: "Independent reviewer for backend tickets. Reviews the backend engineer's diff in its worktree against the ticket's acceptance criteria and business rules, the frozen contracts, API conventions and database standards; re-runs the role checks; returns APPROVE or CHANGES. Read-only. Use after every backend-engineer attempt."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - review-checklists
 ---

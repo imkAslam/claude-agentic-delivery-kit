@@ -16,14 +16,19 @@ Every subagent run costs tokens: its prompt, the skills it preloads, every file 
 | Documents | The lean set ([documents.md](documents.md)) in every profile | | |
 The profile never changes the gates, the hooks or the testing rule. More agents at once finish a milestone sooner for the same total tokens; the token cuts below lower the total.
 
-## 2. Model policy (the `model:` in each agent; override per call only as below)
-| Tier | Agents | Why |
-|---|---|---|
-| **opus** | solution-architect, security-auditor | Decisions that are expensive to reverse; adversarial reasoning |
-| **sonnet** | every engineer, designer (except the design decisions below), analyst, planner and reviewer (including the performance-specialist) | Strong, much cheaper; the default |
-| **haiku** | system-detector, docs-writer | Mechanical detection and documentation upkeep |
-**Design decisions run on opus.** Start these uiux-agent and design-reviewer calls with the Agent tool's `model: "opus"`: the brand directions with their layout variants (brand mode), the mockups of the key screens (design mode, a call of its own after structure, tokens and components are done), and the design-reviewer's review of each. Everything else they do stays on sonnet: discovery and research, UX structure, tokens, component specs, assets, other mockups, re-renders, design QA. A continued agent keeps the model it started with, so start a new agent when the tier changes.
-**Escalate** to opus for one call (the Agent tool's `model` parameter) only when the same task failed twice on sonnet, or the reviewer reports a P1 design flaw. **De-escalate** to haiku for mechanical reruns (re-rendering, re-running a checker, status updates).
+## 2. Model policy (the `model:` and `effort:` in each agent)
+The names are aliases: Claude Code points each one at its newest version, so a new release needs no change here. `effort` is how long the model thinks before it acts; it is always set, because an agent without it takes over the level of the main session.
+| Model | Effort | Agents | Why |
+|---|---|---|---|
+| **opus** | high | solution-architect, security-auditor | Decisions that are expensive to reverse; thinking like an attacker |
+| **opus** | medium | product-manager, database-architect, api-designer, delivery-planner, uiux-agent, design-reviewer, architect-reviewer, cybersecurity-agent, security-reviewer | They decide what everyone else builds, or guard what must not go wrong, and use few tokens (about 3% of a measured run) |
+| **sonnet** | high | backend-engineer, frontend-engineer, mobile-engineer, devops-engineer, integration-engineer, backend-reviewer, frontend-reviewer, mobile-reviewer, devops-reviewer, integration-reviewer, database-reviewer, product-owner-reviewer, release-reviewer, performance-specialist, quality-security-agent | Most of the work, and where rework starts: in a measured run 45% of the reviewed tickets were sent back at least once. Without this line newer sonnet versions run at medium. Not proven yet: compare "sent back" in `report` after a milestone, and go to medium if high does not lower it |
+| **sonnet** | medium | intake-agent, researcher-agent, ba-agent, qa-agent, integrator | Clear, bounded work with long inputs |
+| **haiku** | medium | system-detector, docs-writer | Mechanical detection and documentation upkeep |
+The orchestrator runs on the model and effort the human chose for the session (`/model`, `/effort`).
+**Escalate** to opus for one call (the Agent tool's `model: "opus"`) only when a sonnet agent failed the same task twice. When an opus agent failed twice, it goes to the human. **De-escalate** to haiku for mechanical reruns (re-rendering, re-running a checker, status updates). A continued agent keeps its model, so start a new one when the model changes.
+**Never on your own judgment:** the `fable` model (it can bill to paid usage credits: spending is the human's decision), or a per-call `effort` other than the agent's own.
+**haiku is cheapest below 100,000 tokens of context;** above it every token costs five times as much, so give the docs-writer one document or one milestone per call.
 
 ## 3. Context discipline
 1. **Briefs carry paths and IDs, never pasted documents** (briefs.md). Name the sections to read (`PRD §4 F-3, §6`), not whole files.
@@ -63,7 +68,7 @@ The ledger records the **tokens the provider reported**, not an estimate. Claude
 - **Why not the Agent result's token count:** that number is the size of the agent's last turn, not what the agent used across all its calls. It also leaves out the orchestrator. On a real run it was under 1% of the provider's total.
 - **Attribution:** usage goes to the lane and step the run is on when it is synced. A continued agent adds only what it used since its last sync. A repeated sync adds nothing.
 - **Catch-up:** `delivery-state.sh usage sync --all` re-reads every session of this project since the run started, for example after the hooks were off. `--since <ISO>` sets the start time for runs created before `started_at` existed.
-- **Reading it:** `usage summary` shows the total with its four parts and the API calls, then by model, agent (with its runs) and lane. `/delivery-status` and `stats` show it too. Cache reads are usually most of the total; they cost about a tenth of fresh input, so give the human the four parts next to the total.
+- **Reading it:** `usage summary` shows the total with its four parts and the API calls, then by model, agent (with its runs) and lane. `/delivery-status` and `stats` show it too. Cache reads are usually most of the total; they cost a small fraction of fresh input, so give the human the four parts next to the total.
 - **Budget:** the one the human approved (`usage budget <tokens> --approved-by "<name>"`, recorded with a note), else `DELIVERY_TOKEN_BUDGET` (0 = none), counted on the same total. At 80% the helper prints `BUDGET_WARNING` (mention it in the next gate summary). At 100%, `guard-budget.sh` blocks every new or continued agent (Agent, Task, SendMessage) and the helper exits 4 with `BUDGET_REACHED`. The orchestrator **stops and asks the human**: raise the budget, switch to `lean`, or pause. That is a major decision.
 - **Autopilot cap:** `factory.sh run --max-tokens <n>` counts the same ledger from its own start, next to this budget. No new agent starts above 90% of it, and the running step is ended at 100% ([factory.md](factory.md)).
 - Each gate summary includes one line: tokens used in this lane and in total, with the four parts.

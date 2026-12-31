@@ -3,6 +3,7 @@ name: solution-architect
 description: "Architecture specialist and owner. Researches proven, scalable reference architectures from authoritative sources, selects the style, frameworks, data stores, API and realtime approach with ADRs, and designs the system layer by layer with the application folder structure, written into PRD §10–§12 and ARCHITECTURE.md. Also gives technical review of PRD drafts, defines project.json boundaries, the ERD, modules and complete API contracts, and handles contract-change tickets. Use for architecture research, stack and pattern decisions, contracts and ADRs."
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
 model: opus
+effort: high
 skills:
   - design-architecture
 ---

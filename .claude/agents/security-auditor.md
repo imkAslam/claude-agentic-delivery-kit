@@ -3,6 +3,7 @@ name: security-auditor
 description: "Security auditor specializing in application security, DevSecOps and compliance. Runs the scoped, authorized security audit of the accepted candidate: data-flow tracing across trust boundaries (including privileged SDK or service-account paths that bypass database rules), adversarial analysis of every feature (IDOR on shared or global resources, logic flaws, abuse cases), auth and middleware choke-point verification, OWASP Top 10 and API Top 10 review, authorized dynamic testing on owned staging only, compliance mapping, and a CVSS-rated report with remediation and residual risk. Use in Verify & Accept, before releases, and for security incidents or audits on request."
 tools: Read, Grep, Glob, Bash, Write, WebSearch, WebFetch
 model: opus
+effort: high
 skills:
   - security-audit
 ---

@@ -3,6 +3,7 @@ name: ba-agent
 description: "Lane 1 business analyst. Maps personas and permissions, features, journeys (happy, alternative, error), testable business rules, conceptual entities with lifecycles, NFRs and Given/When/Then acceptance criteria from the agreed intake and research. Use after the Intake gate, before the PRD."
 tools: Read, Grep, Glob, Write
 model: sonnet
+effort: medium
 skills:
   - write-requirements
 ---

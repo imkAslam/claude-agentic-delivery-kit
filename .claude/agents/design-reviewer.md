@@ -2,7 +2,8 @@
 name: design-reviewer
 description: "Independent read-only design reviewer. Reviews the brand directions before G1 and the full design package before G2 (DESIGN.md › UX structure and flows, DESIGN.md › Brand, tokens.json and themes, DESIGN.md › Components component specs, mockups, the brand asset kit) for brand consistency, accessibility (runs the WCAG contrast checker), complete states, token-only values, copy voice and traceability to journeys and acceptance criteria. Returns APPROVE or CHANGES. Use after the uiux-agent's low-fidelity structure, after the high-fidelity package, and for design change requests."
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
+effort: medium
 skills:
   - build-design-system
 ---

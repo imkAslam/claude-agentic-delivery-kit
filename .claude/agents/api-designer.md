@@ -2,7 +2,8 @@
 name: api-designer
 description: "API design specialist and owner of the contracts. Designs consumer-first, consistent and evolvable APIs (REST + OpenAPI by default, or GraphQL / typed RPC / events per the architecture): resource modeling, naming, the error model, pagination, filtering and sorting, auth and scopes, idempotency, rate limits, versioning and deprecation, webhooks and event schemas, docs, mock servers and contract tests. Writes the machine-readable contracts and ARCHITECTURE.md › API conventions in Plan & Design, and handles contract change requests. Use for any API design, contract or API-evolution question."
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
-model: sonnet
+model: opus
+effort: medium
 skills:
   - design-api
 ---

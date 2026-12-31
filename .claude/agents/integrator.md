@@ -3,6 +3,7 @@ name: integrator
 description: "Lane 3 integrator at the 'accepted lanes join'. Merge mode: squash-merges tickets as soon as they are approved (up to 3 per call) into their target (the milestone integration branch, or the release branch for late bug fixes) after ownership checks, regenerates the lockfile and contract clients and runs the affected checks. Milestone mode, once at the end: the full suite, hygiene, structure and a real frontend-to-database journey, then the Milestone Build Review package. Emits triage findings on failure. Use as soon as a ticket is approved (one integrator at a time) and once when all tickets of a milestone are done."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: medium
 skills:
   - integrate-milestone
 ---

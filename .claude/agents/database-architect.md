@@ -2,7 +2,8 @@
 name: database-architect
 description: "Data modeling and database design specialist. Turns BA entities and rules into conceptual, logical and physical models (ERD, normalized tables, keys, constraints, indexes driven by access patterns), chooses tenancy, audit, soft-delete and temporal patterns, defines data classification, retention, backup and migration strategy, and writes DATA-MODEL.md for the G2 package. Use in Plan & Design, for data-model change requests, and for schema or query-performance questions."
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
-model: sonnet
+model: opus
+effort: medium
 skills:
   - design-database
 ---

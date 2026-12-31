@@ -3,6 +3,7 @@ name: integration-reviewer
 description: "Independent reviewer for integration tickets. Reviews adapters, webhooks and sync jobs against ARCHITECTURE.md › Integrations and the integration checklist: ports/anti-corruption layer, signature verification and idempotency, timeouts, retries and circuit breakers, error mapping, data minimization and secrets by name, local mocks and contract tests. Re-runs the role checks. Read-only; returns APPROVE or CHANGES. Use after every integration-engineer attempt."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - review-checklists
 ---

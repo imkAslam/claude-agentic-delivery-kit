@@ -3,6 +3,7 @@ name: intake-agent
 description: "Lane 1 intake. Reads the human-provided evidence, settles which decisions were agreed and which sources supersede others, scores readiness, and writes Intake-Readiness.md for the Intake gate. Use first in every new run and whenever new evidence arrives."
 tools: Read, Grep, Glob, Write
 model: sonnet
+effort: medium
 skills:
   - intake-readiness
 ---
