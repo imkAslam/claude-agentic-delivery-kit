@@ -226,7 +226,8 @@ if [ "$layout" = "lean" ] && [ -d docs/delivery ]; then
     [ "$n" -le "$lim" ] || add "FAIL	docs	$f	$n lines, over the limit of $lim: cut what is no longer needed, never a required format (raise this project's limit in project.json → docs.limits when required content needs the room)"
   done
   if [ -f docs/delivery/PLAN.md ]; then
-    n=$(wc -l < docs/delivery/PLAN.md | tr -d ' '); t=$(grep -c '^### T-' docs/delivery/PLAN.md || true); lim=$((400 + 12 * t))
+    n=$(awk '/^<!-- progress:begin -->/{skip=1} !skip{n++} /^<!-- progress:end -->/{skip=0} END{print n+0}' docs/delivery/PLAN.md)   # the generated board does not count
+    t=$(grep -cE '^### T-|^\| \[?T-' docs/delivery/PLAN.md || true); lim=$((400 + 12 * t))
     [ "$n" -le "$lim" ] || add "FAIL	docs	docs/delivery/PLAN.md	$n lines, over the limit of $lim (400 + 12 per ticket)"
   fi
   for f in docs/delivery/milestones/*/REVIEW.md; do
