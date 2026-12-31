@@ -72,11 +72,15 @@ mkdir -p "$UP/.git/hooks"; printf '#!/bin/sh\necho "hook says no"; exit 1\n' > "
 before=$(usnap); up "$UP" --even-if-active "test"; [ $c -eq 1 ] && uhas "hook says no" && [ "$before" = "$(usnap)" ]; yes $? "puts everything back when the project's own commit hook refuses"
 rm "$UP/.git/hooks/pre-commit"
 
+printf '#!/usr/bin/env bash\necho "- later" >> "%s"\necho "passed: 1  failed: 0"\n' "$UP/docs/delivery/PLAN.md" > "$UK/.claude/hooks/test/run.sh"; ug "$UK" add .claude/hooks; ug "$UK" commit -qm "test: slow"
+start=$(git -C "$UP" rev-parse HEAD); up "$UP" --even-if-active "test"; [ $c -eq 1 ] && uhas "changed while" && [ "$start" = "$(git -C "$UP" rev-parse HEAD)" ] && [ ! -e "$UP/.claude/kit.json" ]; yes $? "stops when the project changes while the tests run"
+git -C "$UP" checkout -q docs/delivery/PLAN.md; git -C "$UK" show HEAD~1:.claude/hooks/test/run.sh > "$UK/.claude/hooks/test/run.sh"; ug "$UK" add .claude/hooks; ug "$UK" commit -qm "test: quick"
+
 start=$(git -C "$UP" rev-list --count HEAD); up "$UP" --even-if-active "test run"
-[ $c -eq 0 ] && uhas "passed: 2" && uhas "revert" && [ "$(git -C "$UP" rev-list --count HEAD)" -eq $((start + 1)) ]; yes $? "upgrades in exactly one commit, after the tests"
+[ $c -eq 0 ] && uhas "passed: 2" && uhas "revert" && uhas '"strict": false' && [ "$(git -C "$UP" rev-list --count HEAD)" -eq $((start + 1)) ]; yes $? "upgrades in exactly one commit, after the tests"
 grep -q '^one (project rule)$' "$UP/.claude/rules/shared.md" && grep -q '^seven (new kit)$' "$UP/.claude/rules/shared.md"; yes $? "a file edited on both sides keeps the project's edit and gets the kit's change"
 [ "$(cat "$UP/.claude/rules/plain.md")" = "v2" ] && [ -f "$UP/.claude/rules/added.md" ] && [ ! -e "$UP/.claude/rules/dropped.md" ]; yes $? "takes the committed kit: updates, adds and removes files"
-jq -e '.env == {MAX: "3", PARALLEL: "10", NEW: "x", OWN: "1"} and (.permissions.allow | index("Bash(mytool:*)")) and .permissions.deny == ["Bash(sudo:*)"]' "$UP/.claude/settings.json" >/dev/null; yes $? "settings.json keeps the project's env values and permissions and gets the new ones"
+jq -e '.env == {MAX: "2", PARALLEL: "10", NEW: "x", OWN: "1"} and (.permissions.allow | index("Bash(mytool:*)")) and .permissions.deny == ["Bash(sudo:*)"]' "$UP/.claude/settings.json" >/dev/null; yes $? "settings.json keeps the env values and permissions the project changed and gets the kit's new ones"
 jq -e '(.hooks.PreToolUse[0].hooks | map(.command)) == ["gate.sh", "new-guard.sh"] and .hooks.PreToolUse[0].hooks[0].timeout == 3600 and .hooks.Stop[0].hooks[0].command == "own.sh"' "$UP/.claude/settings.json" >/dev/null; yes $? "settings.json gets the kit's hooks and keeps the project's time limit and own hook"
 out=$(git -C "$UP" show --name-only --format= HEAD | grep -vE '^(\.claude/|CLAUDE\.md|docs/delivery/(PLAN\.md|tickets/))'); [ -z "$out" ] && ! git -C "$UP" show --name-only --format= HEAD | grep -q 'project.json' \
   && [ "$(git -C "$UP" status --porcelain)" = " M app/main.py

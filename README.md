@@ -178,7 +178,7 @@ git pull                                                                        
 bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app --dry-run    # shows what would change
 bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app              # one local commit, never pushed
 ```
-- **Your edits stay.** Files you changed are merged three ways with the new kit. In `settings.json` your `env` values, extra permissions, own hooks and hook time limits win. `project.json`, `PROJECT.md`, local settings and the run state are never touched.
+- **Your edits stay.** Files you changed are merged three ways with the new kit. In `settings.json` the `env` values you changed, your extra permissions, own hooks and hook time limits stay; values you never changed move to the new defaults. `project.json`, `PROJECT.md`, local settings and the run state are never touched.
 - **All or nothing.** The kit's own tests run on the upgraded copy first. If anything fails, the project is left as it was.
 - **It refuses** when kit files have uncommitted changes, or when a ticket changed in the last 60 minutes (`--even-if-active "<reason>"` overrides that).
 - **A real conflict stops the upgrade** and prints a folder with both versions. Fix the files in its `merged/` folder and run the command again with `--resolved <folder>`.

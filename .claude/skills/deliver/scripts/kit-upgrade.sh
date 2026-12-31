@@ -8,7 +8,8 @@
 #   To version    the committed HEAD of this repository (uncommitted changes here are ignored)
 # Per file: not edited in the project → the new version · new → added · dropped by the kit and not edited → removed ·
 #   edited in the project → three-way merge (git merge-file). settings.json is merged as JSON: the kit's structure and
-#   hooks win; the project's env values, extra permissions, extra hooks and changed hook time limits stay.
+#   hooks win; the env values the project changed, its extra permissions, extra hooks and changed hook time limits stay.
+#   An env value the project never changed is the old kit's default, so it moves to the new default.
 # A run in progress comes along: each `### T-nnn · …` block of PLAN.md becomes a ticket file when it has none yet, and
 #   the progress board is drawn. The approved PLAN.md text is not changed, and approved gates are verified afterwards.
 # Everything is prepared and tested in a temporary folder first, so the project changes completely or not at all.
@@ -107,6 +108,13 @@ $active"
   fi
 fi
 
+# fingerprint: what this run reads from the project; compared again just before writing, because the tests take minutes
+fingerprint() {
+  git -C "$PROJ" rev-parse HEAD; git -C "$PROJ" status --porcelain -- $KIT_PATHS "$VERSION" "$PLAN" "$TICKETS"
+  for f in "$PROJ/$PLAN" "$STATE"; do [ ! -f "$f" ] || cksum < "$f"; done
+}
+fingerprint > "$WORK/fingerprint"
+
 # ---- prepare the new kit in $WORK/stage ----------------------------------------------------------------------------
 STAGE="$WORK/stage"; mkdir -p "$WORK/base" "$WORK/new" "$WORK/ours" "$STAGE"
 only_existing() { local p; for p in $KIT_PATHS; do git -C "$KIT" cat-file -e "$1:$p" 2>/dev/null && printf '%s\n' "$p"; done; }
@@ -131,7 +139,7 @@ merge_settings() {
     | ($oh | map(select((id) as $i | ($bt | has($i)) and .h.timeout != null and .h.timeout != $bt[$i]) | {(id): .h.timeout}) | add // {}) as $timeouts
     | [$oh[] | select((id) as $i | ([$bh[], $nh[] | id] | index($i)) == null)] as $own
     | $n + ($o | with_entries(select(.key as $k | ($b | has($k) | not) and ($n | has($k) | not))))
-    | .env = (($n.env // {}) + (($o.env // {}) | with_entries(select(.key as $k | (($n.env // {}) | has($k)) or $b.env[$k] != .value))))
+    | .env = (($n.env // {}) + (($o.env // {}) | with_entries(select(.key as $k | $b.env[$k] != .value))))
     | .permissions = ((($o.permissions // {}) | with_entries(select(.key as $k | (($n.permissions // {}) | has($k) | not) and $b.permissions[$k] != .value))) + ($n.permissions // {}))
     | reduce ("allow", "ask", "deny") as $k (.; ((($o.permissions[$k] // []) - ($b.permissions[$k] // [])) - (.permissions[$k] // [])) as $extra
         | if ($extra | length) > 0 then .permissions[$k] = ((.permissions[$k] // []) + $extra) else . end)
@@ -317,6 +325,7 @@ if [ "$DRY" -eq 0 ]; then
     pgit reset -q HEAD -- "${paths[@]}" >/dev/null 2>&1
     [ "${#removed[@]}" -eq 0 ] || pgit checkout -q HEAD -- "${removed[@]}"
   }
+  fingerprint | cmp -s - "$WORK/fingerprint" || die "the project changed while the upgrade was being prepared and tested; nothing was changed. Run it again when no agent is working"
   trap 'rollback; echo "kit-upgrade: interrupted; the project was put back as it was" >&2; exit 1' INT TERM HUP
   ok=1; out="could not write the files"
   for f in "${write[@]}"; do put "$STAGE/$f" "$PROJ/$f" || { ok=0; break; }; done
@@ -361,7 +370,9 @@ if [ "$DRY" -eq 1 ]; then echo "  - Run the same command without --dry-run."
 else echo "  - Start a new Claude Code session in the project (hooks and settings load at the start), then /deliver resume."; fi
 MAN="$PROJ/.claude/project.json"
 if [ -f "$MAN" ] && jq -e 'has("architecture") | not' "$MAN" >/dev/null 2>&1; then
-  files=$(git -C "$PROJ" ls-files | grep -Ev '^(\.claude|docs|contracts)/')
+  files=$(git -C "$PROJ" ls-files | grep -Ev '^(\.claude|docs)/')
+  contracts=$(. "$STAGE/.claude/hooks/lib.sh" >/dev/null 2>&1; jq -r '.contracts.paths[]?' "$MAN" | while IFS= read -r g; do printf '^%s$\n' "$(dl_glob_re "$g")"; done)
+  [ -z "$contracts" ] || files=$(printf '%s\n' "$files" | grep -vE "$contracts")   # contracts are written before any product code
   strict=true; ! printf '%s\n' "$files" | grep -E '\.(ts|tsx|js|jsx|mjs|vue|svelte|py|go|rs|rb|php|java|kt|swift|dart|cs|ex|exs)$' >/dev/null || strict=false
   repo=single-app; [ "$(printf '%s\n' "$files" | grep -oE '^apps/[^/]+/' | sort -u | wc -l)" -lt 2 ] || repo=monorepo
   on() { jq -e --arg r "$1" '.roles[$r] != null and .roles[$r].enabled != false' "$MAN" >/dev/null 2>&1; }
