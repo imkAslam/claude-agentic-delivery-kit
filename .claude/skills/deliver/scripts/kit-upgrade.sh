@@ -56,7 +56,8 @@ for x in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
 done
 BRANCH=$(git -C "$PROJ" symbolic-ref -q --short HEAD) || die "no branch is checked out in $PROJ"
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/kit-upgrade.XXXXXX") || exit 2
+TMPD="${TMPDIR:-/tmp}"; TMPD="${TMPD%/}"
+WORK=$(mktemp -d "$TMPD/kit-upgrade.XXXXXX") || exit 2
 trap 'rm -rf "$WORK"' EXIT
 kit_tree() { git -C "$1" -c core.quotePath=false ls-tree -r "$2" -- $KIT_PATHS | awk -F'\t' '{split($1, a, " "); print $2 "\t" a[3]}' | LC_ALL=C sort; }
 
@@ -67,12 +68,14 @@ if [ -f "$PROJ/$VERSION" ]; then
   git -C "$KIT" cat-file -e "$FROM^{commit}" 2>/dev/null || FROM=""
 fi
 if [ -z "$FROM" ]; then
-  how="found by comparing files"; best=""
-  for c in $(git -C "$KIT" rev-list HEAD); do
-    n=$(kit_tree "$KIT" "$c" | LC_ALL=C comm -3 - "$WORK/ours.list" | wc -l)
-    if [ -z "$best" ] || [ "$n" -lt "$best" ]; then best=$n; FROM=$c; fi
-    [ "$best" -gt 0 ] || break
-  done
+  how="found by comparing files"   # the commit with the fewest differing files; the newest one on a tie
+  FROM=$(for c in $(git -C "$KIT" rev-list HEAD); do echo "commit $c"; git -C "$KIT" -c core.quotePath=false ls-tree -r "$c" -- $KIT_PATHS; done \
+    | awk -v ours="$WORK/ours.list" '
+      function done_with() {if (c != "" && (best == "" || total - 2 * same + n < best)) {best = total - 2 * same + n; from = c}}
+      BEGIN {while ((getline l < ours) > 0) {total++; o[l] = 1}}
+      /^commit / {done_with(); c = $2; n = 0; same = 0; next}
+      {split($0, a, "\t"); n++; if ((a[2] "\t" $3) in o) same++}
+      END {done_with(); print from}')
 fi
 FROM=$(git -C "$KIT" rev-parse "$FROM"); kit_tree "$KIT" "$FROM" > "$WORK/base.list"
 short() { git -C "$KIT" rev-parse --short "$1"; }
@@ -176,11 +179,11 @@ done < "$WORK/todo"
 # ---- conflicts: use the resolved folder, or stop with both versions side by side -----------------------------------
 if [ -s "$WORK/conflicts" ]; then
   if [ -n "$RESOLVED" ]; then
-    [ "$(cat "$RESOLVED/versions" 2>/dev/null)" = "$FROM $TO" ] || die "$RESOLVED belongs to another upgrade (the kit changed since); run without --resolved to get a new folder"
+    same() { if [ -f "$1" ]; then cmp -s "$1" "$2"; else [ ! -e "$2" ]; fi; }
     while IFS="	" read -r f why; do
       m="$RESOLVED/merged/$f"
-      if [ -f "$WORK/ours/$f" ]; then cmp -s "$WORK/ours/$f" "$RESOLVED/project/$f"; else [ ! -e "$RESOLVED/project/$f" ]; fi \
-        || die "$f changed in the project since $RESOLVED was written; run without --resolved to get a new folder"
+      { same "$WORK/ours/$f" "$RESOLVED/project/$f" && same "$WORK/new/$f" "$RESOLVED/kit/$f"; } \
+        || die "$f changed in the project or the kit since $RESOLVED was written; run without --resolved to get a new folder"
       if [ -f "$m" ]; then
         ! grep -qE '^(<<<<<<<|>>>>>>>) ' "$m" || die "$m still has conflict markers (<<<<<<<); keep the right lines and remove the markers"
         [ -f "$STAGE/$f" ] || put "$m" "$STAGE/$f"
@@ -191,8 +194,8 @@ if [ -s "$WORK/conflicts" ]; then
       fi
     done < "$WORK/conflicts"
   else
-    OUT=$(mktemp -d "${TMPDIR:-/tmp}/kit-upgrade-conflicts.XXXXXX") || exit 2
-    printf '%s %s\n' "$FROM" "$TO" > "$OUT/versions"; mkdir -p "$OUT/project" "$OUT/kit" "$OUT/merged"
+    OUT=$(mktemp -d "$TMPD/kit-upgrade-conflicts.XXXXXX") || exit 2
+    mkdir -p "$OUT/project" "$OUT/kit" "$OUT/merged"
     echo "kit-upgrade: stopped, nothing was changed. The project and the new kit disagree about $(grep -c . "$WORK/conflicts") file(s):"
     while IFS="	" read -r f why; do
       echo "  $f: $why"
