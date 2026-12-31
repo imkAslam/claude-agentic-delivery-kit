@@ -826,5 +826,8 @@ out=$(jq -r '.permissions.allow[] | select(test("^Bash\\((rm|sudo|gh api|vercel|
 jq -e '.permissions | has("defaultMode") | not' "$SET" >/dev/null; yes $? "the kit leaves the user's permission mode alone"
 check "a pre-approved push is still checked by the hooks" 2 guard-prod.sh "$(bash_json "git push --force origin main")"
 
+# newer areas live in their own files; they share the helpers and counters above
+for part_file in "$KIT"/hooks/test/parts/*.sh; do [ -f "$part_file" ] && . "$part_file"; done
+
 echo; echo "passed: $pass  failed: $fail"
 [ $fail -eq 0 ]
