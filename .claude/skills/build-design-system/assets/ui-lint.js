@@ -64,6 +64,28 @@
     return false;
   }
 
+  /** The table header or definition term that labels this element, in lower case; "" when there is none. */
+  function labelOf(el) {
+    var cell = el.closest("td, dd"), table = cell && cell.closest("table");
+    if (table) { var head = table.querySelectorAll("thead th")[cell.cellIndex]; return head ? head.textContent.trim().toLowerCase() : ""; }
+    for (var p = cell && cell.previousElementSibling; p; p = p.previousElementSibling) if (p.tagName === "DT") return p.textContent.trim().toLowerCase();
+    return "";
+  }
+
+  /** The part of a text that looks like test data ("Ana Smith G3ZRH", "Test User", "Practice A", "lorem"), or "". */
+  function testData(text) {
+    var suffix = /^[A-Z][\w'’.-]*[a-z][\w'’.-]*( [A-Z][\w'’.-]*)* ((?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{5,10}|1[6-9]\d{11})$/;
+    return text.split(/\s*[·|•]\s*/).filter(function (t) {
+      var words = t.split(" "), last = words[words.length - 1];
+      // A name of two words or more, then a random code: letters and digits change over at least twice (BA2490 does not).
+      if (words.length >= 3 && suffix.test(t) && (/^\d+$/.test(last) || last.match(/\d+|[A-Z]+/g).length >= 3) && !/\b(order|invoice|booking|reference|ref|code|case|ticket|serial|model|number|no|id)\b/i.test(t)) return true;
+      if (/\b(foo|foobar|baz|lorem|ipsum|asdf\w*)\b/i.test(t) || /\btest\d*@/i.test(t)) return true;
+      if (/\btest (user|patient|customer|client|person|name|company|clinic|practice|doctor|admin)\b/i.test(t) || /^(test test|test[_-]?\d+|(john|jane) doe)$/i.test(t)) return true;
+      // A kind of thing and a bare letter or number ("Practice A", "Item 1"); numbered branches and shops are real.
+      return words.length === 2 && (/^(practice|clinic|company|customer|client|patient|user|tenant|organi[sz]ation|vendor|supplier|employee|item|product)$/i.test(words[0]) && /^([A-Z]\d?|\d{1,3})$/.test(last) || /^(branch|location|store|site)$/i.test(words[0]) && /^[A-Z]\d?$/.test(last));
+    })[0] || "";
+  }
+
   /** Runs every rule and returns the findings as {rule, count, example}. */
   function lint() {
     var all = Array.prototype.slice.call(document.body.querySelectorAll("*")).filter(function (el) {
@@ -96,6 +118,11 @@
     if (total > 200 && (heavy / total > 0.35 || medium / total > 0.75)) {
       found.heavyWeightOveruse = { rule: "heavyWeightOveruse", count: 1, example: Math.round(100 * heavy / total) + "% of body text is 600+, " + Math.round(100 * medium / total) + "% is 500+" };
     }
+    textEls.concat(all.filter(function (el) { return el.matches("input:not([type]), input[type=text], input[type=email], input[type=search], textarea"); })).forEach(function (el) {
+      if (el.closest("code, pre, kbd, option") || /\b(id|ref|reference|code|no\.?|number|sku|serial)\b|#/.test(labelOf(el))) return;
+      var fake = testData(ownText(el) || el.value || "");
+      if (fake) add("testData", fake);
+    });
     var pills = 0, firstPill = "";
     all.forEach(function (el) {
       var s = getComputedStyle(el), r = el.getBoundingClientRect(), bg = rgba(s.backgroundColor), text = (el.textContent || "").trim();
