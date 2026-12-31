@@ -367,7 +367,7 @@ hy --no-unused; has '^FAIL.services.compose.test.yml.a separate postgres contain
 printf '{"devDependencies":{"testcontainers":"^10"}}\n' > "$HR/package.json"; plant tc
 hy --no-unused; has '^FAIL.services.package.json.Testcontainers' "a Testcontainers dependency fails"
 printf '{"devDependencies":{}}\n' > "$HR/package.json"; plant notc
-mkdir -p "$HR/docs/delivery/milestones/ms-1/screens"; printf '# PRD\n' > "$HR/docs/delivery/PRD.md"; printf '# Review\n' > "$HR/docs/delivery/milestones/ms-1/REVIEW.md"; printf 'x' > "$HR/docs/delivery/milestones/ms-1/screens/S-01.png"; plant leandocs
+mkdir -p "$HR/docs/delivery/milestones/ms-1/screens" "$HR/docs/delivery/tickets"; printf '# T-001 Auth API\n' > "$HR/docs/delivery/tickets/T-001-auth-api.md"; printf '# PRD\n' > "$HR/docs/delivery/PRD.md"; printf '# Review\n' > "$HR/docs/delivery/milestones/ms-1/REVIEW.md"; printf 'x' > "$HR/docs/delivery/milestones/ms-1/screens/S-01.png"; plant leandocs
 hy --no-unused; printf '%s\n' "$out" | grep -q '^FAIL.docs.' && { fail=$((fail+1)); echo "  FAIL the lean document set passes"; printf '%s\n' "$out" | sed 's/^/       /'; } || { pass=$((pass+1)); echo "  ok   the lean document set passes"; }
 printf '# BA\n' > "$HR/docs/delivery/BA-ANALYSIS.md"; mkdir -p "$HR/docs/delivery/evidence/T-001"; printf 'log\n' > "$HR/docs/delivery/evidence/T-001/test.txt"; plant extradocs
 hy --no-unused; has '^FAIL.docs.docs/delivery/BA-ANALYSIS.md' "a document outside the lean set fails"; has '^FAIL.docs.docs/delivery/evidence/T-001/test.txt' "stored evidence files fail"

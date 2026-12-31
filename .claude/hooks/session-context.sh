@@ -7,6 +7,8 @@ if ! dl_has_jq; then
   echo "Delivery kit: jq is not installed, so the delivery hooks are inactive. Ask the user to install jq."
   exit 0
 fi
+KJ="$CLAUDE_PROJECT_DIR/.claude/kit.json"   # written by kit-upgrade.sh
+[ -f "$KJ" ] && jq -r 'select(.commit) | "Kit: \(.commit[0:7]) of \(.date // "unknown date")"' "$KJ" 2>/dev/null
 [ -f "$DL_STATE" ] || exit 0
 
 echo "## Delivery run (digest; the full checklist is the progress board at the top of docs/delivery/PLAN.md)"
