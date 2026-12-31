@@ -34,7 +34,7 @@ Fix every failure by adjusting the semantic mapping (pick another primitive step
 Write `docs/delivery/DESIGN.md › Components` with [DESIGN_SYSTEM_TEMPLATE.md](references/DESIGN_SYSTEM_TEMPLATE.md): the foundations, the inventory of components the screens actually use, one spec per component (anatomy, variants, sizes, states, tokens, behavior, accessibility, content), and the patterns.
 
 ### Step 4: High-fidelity mockups
-Follow the design-inspiration MOCKUP_TEMPLATE: start from a PAGE_LAYOUTS composition and build from [assets/mockup-kit.css](assets/mockup-kit.css) (copied once to `docs/delivery/mockups/`), after capturing and looking at the anchor references (define-brand → DESIGN_RESEARCH §1). Generate each mockup's `:root` from `check-tokens.sh --css`, use only the specified components. Mock the **key screens only** (each milestone journey's screens, landing and auth): the default state plus one unhappy state; every other cell of the states matrix stays a described row (the `thorough` profile mocks every cell). Run `bash ${CLAUDE_SKILL_DIR}/scripts/check-ui.sh <mockup.html>` on each file and fix the findings it prints. Render every file at both sizes:
+Write `docs/delivery/mockups/sample-data.json` first if it is missing, and extend it for the new screens. Follow the design-inspiration MOCKUP_TEMPLATE: start the two G1 screens from the layouts the client chose and the others from an APP_COMPOSITIONS or PAGE_LAYOUTS composition, mark the regions with `data-ui`, show the direction's signature element, and build from [assets/mockup-kit.css](assets/mockup-kit.css) (copied once to `docs/delivery/mockups/`), after capturing and looking at the anchor references (define-brand → DESIGN_RESEARCH §1). Generate each mockup's `:root` from `check-tokens.sh --css`, use only the specified components. Mock the **key screens only** (each milestone journey's screens, landing and auth): the default state plus one unhappy state; every other cell of the states matrix stays a described row (the `thorough` profile mocks every cell). Run `bash ${CLAUDE_SKILL_DIR}/scripts/check-ui.sh <mockup.html>` on each file and fix the findings it prints. Render every file at both sizes:
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/render-png.sh docs/delivery/mockups/S-03-orders-list-default.html docs/delivery/mockups/S-03-orders-list-default.png 1440x900
 bash ${CLAUDE_SKILL_DIR}/scripts/render-png.sh docs/delivery/mockups/S-03-orders-list-default.html docs/delivery/mockups/S-03-orders-list-default.mobile.png 390x844
@@ -60,7 +60,7 @@ Follow [DESIGN_QA.md](references/DESIGN_QA.md) §B and write `milestones/<ms>/RE
 ## Integration with Other Skills
 - **define-brand:** provides DESIGN.md › Brand (the values) and the voice for the copy deck
 - **design-inspiration:** the load order and the mockup skeleton
-- **create-component / create-screen:** build the specified components with the token theme
+- **create-component / create-screen:** build the specified components with the token theme; `check-fidelity.sh` compares each built screen with its mockup before review
 - **write-tests:** E2E visual and accessibility checks reuse the screen ids and states
 - **review-checklists:** the Design checklist for reviewers
 
@@ -77,10 +77,13 @@ Follow [DESIGN_QA.md](references/DESIGN_QA.md) §B and write `milestones/<ms>/RE
 │   └── DESIGN_QA.md               # design-review checklists + milestone design QA + REVIEW.md › Design QA template
 ├── assets/
 │   ├── mockup-kit.css             # the token-driven base every mockup is composed from (app shell, cards, KPI tiles, forms, tables, auth)
-│   └── ui-lint.js                 # the render-time rules check-ui.sh injects (the "default AI look" and readability)
+│   ├── ui-lint.js                 # the render-time rules check-ui.sh injects (the "default AI look", test data and readability)
+│   └── ui-fidelity.js             # measures the data-ui regions for check-fidelity.sh
 └── scripts/
     ├── check-tokens.sh            # validates tokens.json, resolves aliases, WCAG contrast + OKLab distinctness (with CVD simulation) per theme, --css export
     ├── check-assets.sh            # SVG hygiene, reduced-motion block in animated SVGs, size budgets, no GIFs
     ├── check-ui.sh                # lints what a mockup or a running screen actually draws (desktop + narrow); exit 1 = findings, 3 = no renderer
+    ├── check-fidelity.sh          # built screen against its mockup, region by region + a side-by-side PNG; exit 1 = differences, 3 = no renderer
+    ├── render-lib.sh              # finds Playwright or Chrome for the two checks above
     └── render-png.sh              # HTML → PNG (Playwright, else installed Chrome/Chromium); exit 3 = not rendered
 ```

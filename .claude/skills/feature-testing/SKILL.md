@@ -19,11 +19,12 @@ Tests exist to prove the feature works for the user, not to mirror the code. Bui
    - Name each test after the criterion it proves (`AC-ORD-2: missing postcode shows an error`).
 4. **Add unit tests only for complex logic:** calculations, permission rules, state machines, parsers, data transformations. A function that only passes data along needs none.
 5. **Run the role's `lint`, `typecheck` and `test`** (`project.json → roles.<role>.commands`). All green before you report.
+5a. **Screens only: check the look before review.** For each web screen the ticket builds, run `check-ui.sh <url>` and `check-fidelity.sh <mockup.html> <url>` (build-design-system → scripts). Each line is fixed or explained in EVIDENCE.
 6. **Report:** the test command, its result line (passed / failed counts) and which AC each group covers. No saved logs.
 
 ## What is tested elsewhere
 - **End-to-end journeys:** once per milestone by QA, after integration. Do not write them inside a feature ticket.
-- **Performance, hygiene, design fidelity:** the milestone checks.
+- **Performance, hygiene:** the milestone checks. Design QA then only samples what every ticket already checked.
 
 ## Two cases where the test comes first
 - **A bug fix:** first one test that reproduces the bug (it fails), then the fix (it passes).

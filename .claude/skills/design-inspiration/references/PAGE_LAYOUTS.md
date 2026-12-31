@@ -1,6 +1,6 @@
 # Page layouts: proven compositions with measurements
 
-Components make a screen look finished; **composition** makes it look designed. Start every key screen from one of these layouts, build it from `build-design-system/assets/mockup-kit.css` (mockups) or the UI library's matching block (code: shadcn/ui blocks such as the dashboard, sidebar and login blocks), then fit it to the brand. Measurements are defaults for a 1440×900 desktop; the tokens supply the values.
+Components make a screen look finished; **composition** makes it look designed. Start every key screen from one of these layouts, build it from `build-design-system/assets/mockup-kit.css` (mockups) or the UI library's matching block (code: shadcn/ui blocks such as the dashboard, sidebar and login blocks), then fit it to the brand. Measurements are defaults for a 1440×900 desktop; the tokens supply the values. For the main screens inside the app, choose the composition in [APP_COMPOSITIONS.md](APP_COMPOSITIONS.md) first (after G1: the layout the client chose); this file gives the measurements.
 
 ## 1. App shell (every signed-in screen)
 - **Sidebar** 240–264 px, collapsible to 64 px icons; brand at the top; grouped navigation (a small group label above each group); the current item filled with the secondary tint; counts right-aligned; account and help at the bottom. More than 5 top-level sections → a sidebar, never a crowded top bar.
@@ -8,6 +8,7 @@ Components make a screen look finished; **composition** makes it look designed. 
 - **Content** max-width 1280 px (data-dense apps may go full width), 32 px padding (16 px on phones), 24 px between sections.
 
 ## 2. Dashboard
+- **Not automatically cards over a table.** That default template needs a written reason (APP_COMPOSITIONS); the rows below apply when it has one.
 - **Page header:** a title that says something ("Good morning, Dr. Patel"), a subline with the one thing that matters today, and at most one primary action plus one secondary.
 - **KPI row:** 3–4 tiles, never 6 equal ones. Each tile: label (14 px, muted) → value (28–36 px, **regular or medium weight**, tabular numbers: size carries the emphasis, not weight) → a change or context line (▲ 8% vs last month) or a sparkline. Put the number that needs action first, or mark it with a short status in text and a small icon.
 - **Body:** main column (2/3) with the work list or the chart; side column (1/3) with the queue, alerts or activity. Every card earns its place by answering a question the user has.

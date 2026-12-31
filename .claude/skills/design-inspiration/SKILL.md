@@ -78,5 +78,7 @@ If the implementation must deviate from the references (a technical limit, acces
     ├── COMPONENTS_FEEDBACK.md   # toast, alert, banner, spinner, progress, error pages, notifications, connection status, onboarding
     ├── UI_RESOURCES.md          # where to look: component systems, real products, principles, accessibility, assets
     ├── UI_QUALITY_BAR.md        # the ten scored checks, the pass mark, the dev-only component gallery
-    └── MOCKUP_TEMPLATE.md       # static HTML mockup skeleton + rendering commands
+    ├── PAGE_LAYOUTS.md          # measurements per page type (shell, dashboard, list, detail, form, auth, landing)
+    ├── APP_COMPOSITIONS.md      # 12 ways to compose an app screen, when each fits, what makes two layouts different
+    └── MOCKUP_TEMPLATE.md       # static HTML mockup skeleton, data-ui regions, sample data, rendering commands
 ```

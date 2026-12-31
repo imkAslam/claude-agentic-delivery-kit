@@ -42,6 +42,6 @@ Then three short lists:
 
 ## 5. Where it shows up
 - DESIGN.md › Directions §1a (the table and lists) and the "what we take" line under each direction.
-- Each direction board cites its 2–3 key references in the footer.
+- Each direction board cites its 2–3 key references in the footer; their captures appear beside the signature element on the local page `.claude/delivery/design-refs/signature-<A|B|C>.html`.
 - COLOR_METHOD §1 lists the research as an input to the hue choice.
 - The design-reviewer checks that the sources are real and cited, and that nothing is imitated.
