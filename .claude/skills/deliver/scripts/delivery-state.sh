@@ -835,6 +835,8 @@ EOF
                | .tickets[$i].checklist = ($v | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0))
                    | map(. as $it | {item: $it, done: (any($old[]; .item == $it and .done))}))' --arg i "$1" --arg v "$3"
         elif [ "$2" = "paths" ] || [ "$2" = "depends_on" ]; then   # comma-separated, as in ticket add
+          st=$(jq -r --arg i "$1" '.tickets[$i].status' "$STATE")   # agents already work from the old values once it started
+          in_list "$st" "backlog ready blocked" || die "$2 can change only before the work starts (backlog, ready or blocked); $1 is $st"
           if [ "$2" = "depends_on" ]; then
             for d in $(printf '%s' "$3" | tr ',' ' '); do
               [ "$d" != "$1" ] || die "$1 can't depend on itself"
