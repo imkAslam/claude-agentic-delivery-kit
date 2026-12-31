@@ -221,7 +221,7 @@ progress_write() {
     BLOCK="$block" awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$PLAN" > "$tmp"
   elif [ -f "$PLAN" ]; then
-    { printf '%s\n\n' "$block"; cat "$PLAN"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$PLAN"; } > "$tmp"   # no blank line: it would count as a change of an approved PLAN.md
   else
     printf '%s\n' "$block" > "$tmp"
   fi
@@ -296,9 +296,9 @@ ticket_write() {
     BLOCK="$block" awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$f" > "$tmp"
   elif grep -q '^# ' "$f"; then
-    BLOCK="$block" awk '{print} !done && /^# / {print ""; print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
+    BLOCK="$block" awk '{print} !done && /^# / {print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
   else
-    { printf '%s\n\n' "$block"; cat "$f"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$f"; } > "$tmp"
   fi
   mv "$tmp" "$f"
 }
