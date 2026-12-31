@@ -210,7 +210,7 @@ if [ "$layout" = "lean" ] && [ -d docs/delivery ]; then
     [ -e "$f" ] || continue
     rest=${f#docs/delivery/}
     case "$rest" in
-      Intake-Readiness.md|PRD.md|ARCHITECTURE.md|THREAT-MODEL.md|DATA-MODEL.md|DESIGN.md|PLAN.md|ACCEPTANCE.md|RELEASE.md|BASELINE.md|GATE-LOG.md|LESSONS.md|SYSTEM-PROFILE.md) : ;;
+      Intake-Readiness.md|PRD.md|ARCHITECTURE.md|THREAT-MODEL.md|DATA-MODEL.md|DESIGN.md|PLAN.md|ACCEPTANCE.md|RELEASE.md|BASELINE.md|GATE-LOG.md|LESSONS.md|REPORT.md|SYSTEM-PROFILE.md) : ;;
       tokens.json|tokens.*.json|mockups/*|brand/*|design-references/*|failures/*) : ;;
       tickets/*-[0-9]*.md) : ;;
       milestones/*/REVIEW.md|milestones/*/screens/*.png|milestones/*/screens/*.jpg|milestones/*/screens/*.webp) : ;;

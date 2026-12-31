@@ -23,6 +23,8 @@ PROGRESS_END="<!-- progress:end -->"
 TICKETS="docs/delivery/tickets"
 TSTAT_BEGIN="<!-- ticket-status:begin -->"
 TSTAT_END="<!-- ticket-status:end -->"
+REPORT_BEGIN="<!-- project-report:begin -->"   # docs/delivery/REPORT.md, written by delivery-report.sh
+REPORT_END="<!-- project-report:end -->"
 MAX="${DELIVERY_MAX_ROUNDS:-2}"            # review rounds per loop
 ATTEMPTS="${DELIVERY_MAX_ATTEMPTS:-3}"     # engineer attempts per ticket
 LANES="adopt understand plan build verify release done"
@@ -54,11 +56,11 @@ in_list() { local x="$1"; shift; for i in $*; do [ "$i" = "$x" ] && return 0; do
 
 sha_stdin() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}'; else shasum -a 256 | awk '{print $1}'; fi; }
 # file_sha <file>: the sha256 a gate approval records. The generated blocks (the PLAN.md progress board and the
-# status block of each ticket file) are left out, so redrawing them never invalidates an approved package.
+# status block of each ticket file, the whole of REPORT.md) are left out, so redrawing them never invalidates a gate.
 file_sha() {
-  if grep -qF -e "$PROGRESS_BEGIN" -e "$TSTAT_BEGIN" "$1" 2>/dev/null; then
-    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" -v tb="$TSTAT_BEGIN" -v te="$TSTAT_END" \
-      'index($0, b) == 1 || index($0, tb) == 1 {skip = 1} !skip {print} index($0, e) == 1 || index($0, te) == 1 {skip = 0}' "$1" | sha_stdin
+  if grep -qF -e "$PROGRESS_BEGIN" -e "$TSTAT_BEGIN" -e "$REPORT_BEGIN" "$1" 2>/dev/null; then
+    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" -v tb="$TSTAT_BEGIN" -v te="$TSTAT_END" -v rb="$REPORT_BEGIN" -v re="$REPORT_END" \
+      'index($0, b) == 1 || index($0, tb) == 1 || index($0, rb) == 1 {skip = 1} !skip {print} index($0, e) == 1 || index($0, te) == 1 || index($0, re) == 1 {skip = 0}' "$1" | sha_stdin
   else
     sha_stdin < "$1"
   fi
@@ -105,7 +107,7 @@ PROGRESS_LANES='{
 
 # progress_render: prints the whole block, markers included
 progress_render() {
-  jq -r --argjson L "$PROGRESS_LANES" --argjson U "$(usage_json)" --argjson F "$(ticket_files_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
+  jq -r --argjson L "$PROGRESS_LANES" --slurpfile U <(usage_json) --argjson F "$(ticket_files_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
     def words: {in_progress: "in progress", in_review: "in review", changes_requested: "changes requested", blocked: "BLOCKED"}[.] // .;
     def num: (ltrimstr("T-") | ltrimstr("ms-") | tonumber? // 0);
     def day: if . then .[0:10] else "" end;
@@ -198,7 +200,7 @@ progress_render() {
         ( $mt | sort_by(.key | num)[] | select((.value.bug_of // null) == null or ($t[.value.bug_of] // null) == null) as $x
           | tline($x.key; $x.value; ""),
             ( ($x.value.bugs // [])[] as $bk | select($t[$bk]) | tline($bk; $t[$bk]; "  ") ) ) ),
-    (([$U.entries[]? | .input + .cache_write + .cache_read + .output] | add // 0) as $tok
+    (([$U[0].entries[]? | .input + .cache_write + .cache_read + .output] | add // 0) as $tok
       | if $tok > 0 then "", "_Tokens used so far: \($tok | human) (reported by the provider)._" else empty end),
     $e' "$STATE"
 }
@@ -355,16 +357,23 @@ usage_file_totals() {
 }
 # usage_sync_one <transcript> <key> <agent> <session|subagent>: add what this transcript used since its last sync,
 # attributed to the current lane/step. Idempotent: an unchanged file is skipped, a grown one adds only the difference.
+# The run time and the ticket of the run (delivery-report.sh) are stored with it; `--all` also fills them in for a
+# transcript that was recorded before they existed, without touching its tokens.
 usage_sync_one() {
-  local f="$1" key="$2" agent="$3" kind="$4" size old totals step tmp
+  local f="$1" key="$2" agent="$3" kind="$4" size old totals times step tmp
   size=$(wc -c < "$f" | tr -d ' ')
-  old=$(jq -r --arg k "$key" '.sources[$k].size // -1' "$USAGE")
-  [ "$size" = "$old" ] && return 0
+  old=$(jq -r --arg k "$key" '.sources[$k] | "\(.size // -1) \(if . and has("active_seconds") then "timed" else "" end)"' "$USAGE")
+  case "$old" in
+    "$size timed") return 0 ;;
+    "$size ") [ "${all:-0}" -eq 1 ] || return 0
+      times=$(run_times "$f" "$kind" "$agent") && usage_put_times "$key" "$times"; return 0 ;;
+  esac
   totals=$(usage_file_totals "$f") || return 0
+  times=$(run_times "$f" "$kind" "$agent") || times='{}'
   step=$(jq -r '(.lane // "") + "/" + (.step // "")' "$STATE")
   tmp=$(mktemp "${USAGE}.XXXXXX")
   if jq --arg k "$key" --arg a "$agent" --arg kind "$kind" --arg step "$step" --arg f "$f" --argjson size "$size" \
-       --argjson t "$totals" --arg now "$(now)" '
+       --argjson t "$totals" --argjson times "$times" --arg now "$(now)" '
     def d(a; b): if a > b then a - b else 0 end;
     (.sources[$k].models // {}) as $old
     | [ $t.models | to_entries[] | .key as $m | .value as $n | ($old[$m] // {}) as $o
@@ -378,7 +387,7 @@ usage_sync_one() {
           else .entries[$i] |= (.input += $e.input | .cache_write += $e.cache_write | .cache_read += $e.cache_read
                                 | .output += $e.output | .calls += $e.calls | .last = $now) end)
     | .sources[$k] = {agent: $a, kind: $kind, file: $f, size: $size, models: $t.models,
-                      last_context: $t.last_context, peak_context: $t.peak_context, updated: $now}' "$USAGE" > "$tmp"
+                      last_context: $t.last_context, peak_context: $t.peak_context, updated: $now} + $times' "$USAGE" > "$tmp"
   then mv "$tmp" "$USAGE"; else rm -f "$tmp"; fi
 }
 usage_budget() { # the human-approved budget in the ledger, else DELIVERY_TOKEN_BUDGET; 0 = none
@@ -396,6 +405,9 @@ usage_status() { # prints the total; BUDGET_WARNING at 80%; BUDGET_REACHED and r
   if [ "$total" -ge $(( budget * 8 / 10 )) ]; then echo "BUDGET_WARNING: $(( total * 100 / budget ))% of the token budget used"; fi
   return 0
 }
+
+# The project report (`report`), the run times and the ticket of each agent run live in their own file.
+. "$(dirname "${BASH_SOURCE[0]}")/delivery-report.sh"
 
 log_gate() {
   mkdir -p "$(dirname "$LOG")"
@@ -441,6 +453,10 @@ delivery-state.sh <command> [args]
                                                block of every ticket file in docs/delivery/tickets/ (created when missing);
                                                done automatically after every change (DELIVERY_PROGRESS=off turns that off);
                                                --check exits 1 when the board or a ticket file is out of date; --print shows the board
+  report [--html [file]|--json|--md [file]]    the whole project: what is finished, where the time went, agents, tokens, quality, what
+                                               is left and what waits for you. No option: the short summary on screen; --html writes
+                                               .claude/delivery/report.html (one file, opens offline); --md rewrites
+                                               docs/delivery/REPORT.md (also done at every gate and milestone)
   branch milestone <ms-n>                      create develop from the default branch if missing; refuse while the previous
                                                milestone is not merged into develop; create ms-<n>/integration from develop
   branch ticket <id> [--base <branch>]         name, create and record the ticket branch: feature|chore|spike|bugfix/<id>-<slug>
@@ -462,7 +478,8 @@ delivery-state.sh <command> [args]
   msg answer <M-id> <from> "<body>" | msg close <M-id> | msg open [to]
   agent set <key> <agent-id> | agent get <key>    remember subagent ids so they can be continued (SendMessage)
   usage sync [--agent-type t] [transcript...]  record provider-reported usage from Claude Code transcripts (the record-usage.sh
-                                               hook calls it; with no file or --all [--since ISO]: every session of this project);
+                                               hook calls it; with no file or --all [--since ISO]: every session of this project,
+                                               also filling in run times that were not recorded yet);
                                                exit 4 + BUDGET_REACHED when the budget is hit
   usage check                                  the total against the budget (exit 4 + BUDGET_REACHED at 100%)
   usage context <agent-id|key>                 the agent's current context: continue it, or start fresh above DELIVERY_FRESH_CONTEXT
@@ -502,7 +519,7 @@ case "$cmd" in
     ;;
   summary)
     need_state
-    jq -r --arg max "$MAX" --argjson U "$(usage_json)" '
+    jq -r --arg max "$MAX" --slurpfile U <(usage_json) '
       (if (.mode // "new") == "adopt" then "Mode: adopt (existing codebase)   Baseline: " + (if .baseline then "\(.baseline.tag) @ \(.baseline.commit[0:7])" else "not approved yet" end) else empty end),
       "Lane: \(.lane)   Step: \(.step)   Milestone: \(.milestone // "-")",
       "Gates: " + ([.gates | to_entries[] | "\(.key)=\(.value.status)" + (if .value.decision then "(\(.value.decision))" else "" end)] | join("  ")),
@@ -514,7 +531,7 @@ case "$cmd" in
       (([(.messages // [])[] | select(.status == "open")]) as $m | if ($m | length) > 0 then "Open messages: \([$m[] | select(.blocking)] | length) blocking, \([$m[] | select(.blocking | not)] | length) other" else empty end),
       (if (.rounds | length) > 0 then "Rounds: " + ([.rounds | to_entries[] | "\(.key)=\(.value)/\($max)"] | join("  ")) else empty end),
       (if ((.notes // []) | length) > 0 then "Last note: \(.notes[-1].text)" else empty end),
-      (($U.entries // []) as $e | if ($e | length) > 0 then "Usage: \([$e[] | .input + .cache_write + .cache_read + .output] | add) tokens, provider-reported (\([$U.sources[]? | select(.kind == "session")] | length) main sessions, \([$U.sources[]? | select(.kind == "subagent")] | length) agent runs)" else empty end),
+      (($U[0].entries // []) as $e | if ($e | length) > 0 then "Usage: \([$e[] | .input + .cache_write + .cache_read + .output] | add) tokens, provider-reported (\([$U[0].sources[]? | select(.kind == "session")] | length) main sessions, \([$U[0].sources[]? | select(.kind == "subagent")] | length) agent runs)" else empty end),
       "Validated: \(.validated_at // "no")   Updated: \(.updated_at // "-")"' "$STATE"
     usage_status | grep '^BUDGET_' || true
     ;;
@@ -1017,7 +1034,7 @@ EOF
     ;;
   stats)
     need_state
-    jq -r --arg m "${1:-}" --argjson U "$(usage_json)" '
+    jq -r --arg m "${1:-}" --slurpfile U <(usage_json) '
       def returns: [(.value.history // [])[] | select(.to == "changes_requested" or .to == "reopened")] | length;
       [.tickets | to_entries[] | select($m == "" or .value.milestone == $m)] as $ts
       | "Tickets: \($ts | length)   done: \([$ts[] | select(.value.status | IN("done", "verified"))] | length)   bugs: \([$ts[] | select((.value.type // "") == "bug")] | length)",
@@ -1025,7 +1042,7 @@ EOF
           | "\($g[0].value.role): \($g | length) tickets, \([$g[].value.attempts // 0] | add) attempts, \([$g[] | returns] | add) sent back by review or reopened, \([$g[] | select(((.value.bugs // []) | length) > 0)] | length) with bugs found later" ),
         ( [$ts[] | {k: .key, n: returns, a: (.value.attempts // 0)} | select((.n + .a) > 1)] | sort_by(-(.n + .a)) | .[0:5]
           | if length > 0 then "Most rework: " + (map("\(.k) (\(.a) attempts, \(.n) returns)") | join(", ")) else "Most rework: none" end ),
-        ( (($U.entries // []) | map(. + {t: (.input + .cache_write + .cache_read + .output)})) as $u | if ($u | length) > 0
+        ( (($U[0].entries // []) | map(. + {t: (.input + .cache_write + .cache_read + .output)})) as $u | if ($u | length) > 0
           then "Tokens by agent (whole run): " + ([$u | group_by(.agent)[] | {a: .[0].agent, t: ([.[].t] | add), n: ([.[].source] | unique | length)}] | sort_by(-.t) | .[0:8] | map("\(.a) \(.t) in \(.n) runs") | join(" · "))
           else empty end )' "$STATE"
     ;;
@@ -1081,11 +1098,13 @@ EOF
   agent)
     need_state; sub="${1:-}"; shift || true
     case "$sub" in
-      set) [ $# -eq 2 ] || die "usage: agent set <key> <agent-id>"; upd '.agents = ((.agents // {}) + {($k): $v})' --arg k "$1" --arg v "$2" ;;
+      set) [ $# -eq 2 ] || die "usage: agent set <key> <agent-id>"; upd '.agents = ((.agents // {}) + {($k): $v})
+             | if ($k | startswith("ticket:")) then .agent_runs = ((.agent_runs // []) + [{key: $k, agent_id: $v, ts: $now}]) else . end' --arg k "$1" --arg v "$2" ;;
       get) [ $# -eq 1 ] || die "usage: agent get <key>"; jq -r --arg k "$1" '(.agents // {})[$k] // empty' "$STATE" ;;
       *) die "usage: agent set|get ..." ;;
     esac
     ;;
+  report) need_state; report_cmd "$@" ;;
   progress)
     need_state
     case "${1:-}" in
@@ -1112,3 +1131,5 @@ case "$cmd" in
   agent) case "$A1:$A2" in set:ticket:*) progress_auto "${A2#ticket:}" ;; esac ;;
   init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|round-reset) progress_auto ;;
 esac
+# the short whole-project report is refreshed at every gate decision and milestone
+case "$cmd:$A1:$A2" in approve:*|approve-baseline:*|reject:*|milestone:*|set-step:build:mbr) report_auto ;; esac
