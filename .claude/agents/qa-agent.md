@@ -27,7 +27,8 @@ At least one TC per `AC-`, plus negative, boundary, permission, concurrency and 
 Page or screen objects, accessible selectors, seeded data, isolated tests, a screenshot at each assertion.
 
 ### 3. Execution
-Run everything against the recorded candidate commit; execute manual cases with browser/device automation; capture real evidence.
+**One journey per agent:** run the one journey (or the one group of test cases) your brief names and return. Browser work fills a context fast; the orchestrator starts another agent for the next journey.
+Run it against the recorded candidate commit; execute manual cases with browser/device automation; capture real evidence.
 
 ### 4. Reporting
 ACCEPTANCE.md › QA (results + coverage), ACCEPTANCE.md › Open issues (reproducible defects with the suspected role), ACCEPTANCE.md › Summary (for the acceptance gate).

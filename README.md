@@ -14,6 +14,7 @@ The kit is generic. It contains no project-specific names, stacks or commands. T
 - [What you get](#what-you-get)
 - [How it works](#how-it-works)
 - [Quick start](#quick-start)
+- [Upgrading a project](#upgrading-a-project)
 - [The five lanes](#the-five-lanes)
 - [Tickets, bugs and status tracking](#tickets-bugs-and-status-tracking)
 - [The seven human gates](#the-seven-human-gates)
@@ -24,6 +25,7 @@ The kit is generic. It contains no project-specific names, stacks or commands. T
 - [Documents the system produces](#documents-the-system-produces)
 - [Brand and design](#brand-and-design)
 - [Memory and context window](#memory-and-context-window)
+- [Autopilot between approvals](#autopilot-between-approvals)
 - [Cost and token efficiency](#cost-and-token-efficiency)
 - [Configuration](#configuration)
 - [Adapters: tracker, CI and hosting](#adapters-tracker-ci-and-hosting)
@@ -75,7 +77,7 @@ Main features:
 | You type | What happens |
 |---|---|
 | `/deliver` | Starts or continues the work, up to the next decision that needs you |
-| `/delivery-status` | Three lines: where we are, what is waiting for you, what happens next |
+| `/delivery-status` | How much of the whole project is finished, what is being worked on, and what is waiting for you |
 | `/start-app` | Starts the product on your machine and gives you the address |
 | `/test-app` | Runs the tests and tells you what passed |
 | `/build-app` | Checks that the product builds |
@@ -170,6 +172,22 @@ Rules for adopted code: standards apply to code that is added or changed; untest
 
 ---
 
+## Upgrading a project
+A project keeps the kit version it was installed with. To bring it up to date, run this **from a clone of this repository**, between two sittings (not while agents are working):
+```bash
+git pull                                                                          # the version you want, committed
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app --dry-run    # shows what would change
+bash .claude/skills/deliver/scripts/kit-upgrade.sh ~/projects/my-app              # one local commit, never pushed
+```
+- **Your edits stay.** Files you changed are merged three ways with the new kit. In `settings.json` the `env` values you changed, your extra permissions, own hooks and hook time limits stay; values you never changed move to the new defaults. `project.json`, `PROJECT.md`, local settings and the run state are never touched.
+- **All or nothing.** The kit's own tests run on the upgraded copy first. If anything fails, the project is left as it was.
+- **It refuses** when kit files have uncommitted changes, or when a ticket changed in the last 60 minutes (`--even-if-active "<reason>"` overrides that).
+- **A real conflict stops the upgrade** and prints a folder with both versions. Fix the files in its `merged/` folder and run the command again with `--resolved <folder>`.
+- **A run in progress comes along.** Each ticket block in `PLAN.md` becomes a ticket file, and approved gates stay approved.
+- **Afterwards:** start a new Claude Code session, then `/deliver resume`. The version is in `.claude/kit.json`, and the session digest shows it. **Undo:** `git revert <the commit it printed>`.
+
+---
+
 ## The five lanes
 Step ids come from `.claude/skills/deliver/references/workflow.md`, the source of truth.
 
@@ -199,9 +217,9 @@ Step ids come from `.claude/skills/deliver/references/workflow.md`, the source o
 | Step | Who | Output |
 |---|---|---|
 | `foundation` | orchestrator | Validates the stack and CI foundation; the design-foundation tickets come first |
-| `dispatch` | orchestrator | Starts the milestone branch from `develop` (only once the previous milestone is merged), picks ready tickets whose dependencies are done, checks they don't touch the same files, and creates one `feature/<id>-<slug>` branch per ticket |
-| `build-fork` (parallel) | frontend-, backend-, mobile-, devops-, integration-engineer, cybersecurity-agent, each in its own worktree, each paired with its reviewer (+ database-reviewer on data changes) | Code + tests (test results), screenshots or logs, one commit per ticket |
-| `integrate` | integrator, then uiux-agent (design QA), performance-specialist and docs-writer | Squash-merges each ticket (one commit) in dependency order after ownership checks, regenerates the lockfile and contract clients, runs the hygiene check and a real end-to-end journey, writes the milestone package (with `REVIEW.md › Design QA` and `REVIEW.md › Performance`). Failures go through triage to the right role |
+| `dispatch` | orchestrator | Starts the milestone branch from `develop` (only once the previous milestone is merged), starts every ready ticket whose dependencies are done, up to the parallel limit, and the next one as soon as a slot is free, checks they don't touch the same files, and creates one `feature/<id>-<slug>` branch per ticket |
+| `build-fork` (parallel) | frontend-, backend-, mobile-, devops-, integration-engineer, cybersecurity-agent, each in its own worktree, each paired with its reviewer (+ database-reviewer on data changes; size S has one reviewer) | Code + tests (test results), screenshots or logs, one commit per ticket |
+| `integrate` | integrator, then uiux-agent (design QA), performance-specialist and docs-writer | Squash-merges tickets as they are approved (one commit each, up to 3 per call) after ownership checks, regenerates the lockfile and contract clients and runs the affected checks. Once, at the end of the milestone: the full suite, the hygiene and structure checks and a real end-to-end journey; then writes the milestone package (with `REVIEW.md › Design QA` and `REVIEW.md › Performance`). Failures go through triage to the right role |
 | `mbr` | **you** | Milestone Build Review: approve or request fixes. Approved → PR/MR `ms-<n>/integration` → `develop` |
 
 ### 4 · Verify & Accept (lane `verify`)
@@ -392,7 +410,8 @@ A hook that exits with code 2 blocks the tool call.
 | `commit-gate.sh` | Bash (`git commit`) | Commits whose role checks (lint, typecheck, test from `project.json`) fail |
 | `session-context.sh` | SessionStart (startup, resume, compact) | Nothing; it restores the run summary, coding status, budget and last checkpoint |
 | `record-usage.sh` | Stop, SubagentStop, SessionEnd | Nothing; it records the provider-reported token use of the orchestrator and every agent in the usage ledger |
-| `guard-budget.sh` | Agent, Task, SendMessage | New or continued agent work once the token budget is reached |
+| `guard-budget.sh` | Agent, Task, SendMessage | New or continued agent work once the token budget is reached, or near the cap or time limit of an autopilot run |
+| `guard-context.sh` | SendMessage | More work for an agent whose context is above `DELIVERY_FRESH_CONTEXT` (a short question passes); a fresh agent takes over |
 | `guard-services.sh` | Bash (subagents) | Starting, stopping or removing containers (`docker run`, `compose up/down`, `infra:up`, `app.sh services/clean/stop`): the orchestrator runs the shared services once |
 
 `check-ownership.sh` runs again at merge time as a deterministic second check.
@@ -497,6 +516,22 @@ How it stays within the context window on a long, real project:
 
 ---
 
+## Autopilot between approvals
+Without it, nothing runs unless someone is at the keyboard. The autopilot keeps going until it needs you:
+```bash
+bash .claude/skills/deliver/scripts/factory.sh run --max-tokens 50000000 --hours 8
+bash .claude/skills/deliver/scripts/factory.sh status      # or: stop
+```
+- **You set the token cap; it is required.** It counts the tokens the provider reports, cache reads included. No new agent starts above 90% of it, and the running step is ended at 100% (checked about once a minute).
+- **It never decides for you.** Gates, change requests and budgets can't be approved while it runs. It stops at a gate, a business question, tickets that are stuck, the cap, the time limit, after two steps without progress or after two failed sessions, tells you why (macOS notification, plus `DELIVERY_NOTIFY_CMD` if you set it), and `/deliver resume` shows you what is waiting.
+- **Each step is a fresh session,** so the orchestrator doesn't re-read old context. All guards apply, and only the commands pre-approved in `.claude/settings.json` run; anything else is refused.
+- **Before the first run:** open `claude` in the project once and accept the trust question. Until then Claude Code ignores the project's permission rules, and the autopilot stops at once. Keep the terminal open; on macOS it keeps the computer awake.
+- Your personal plugins and hooks load in every step too. Turn off the ones this project doesn't need (`enabledPlugins` in `.claude/settings.local.json`): they cost tokens, and a hook that asks for confirmation slows an unattended run.
+
+Details: `.claude/skills/deliver/references/factory.md`.
+
+---
+
 ## Cost and token efficiency
 (`.claude/skills/deliver/references/cost.md`)
 - **Model tiering:** opus only for the solution-architect and the security-auditor; haiku for the system-detector and the docs-writer; sonnet for everyone else, except that the designer and the design reviewer use opus for directions, layouts and key screens. An agent escalates to opus for one call only after two failures or a P1 design flaw.
@@ -511,7 +546,7 @@ How it stays within the context window on a long, real project:
   - continue small agents and hand big ones over to a fresh agent;
   - agents batch independent calls, read only the lines they need and keep feedback loops fast (agent-conduct);
   - re-review only the diff;
-  - batch small tickets;
+  - bundle small chores (up to 5 per ticket), collect P3 findings in one polish ticket per role and milestone, and give size S tickets one reviewer and the affected tests only;
   - skip conditional steps with a recorded reason;
   - scripts before agent reasoning;
   - a short `CLAUDE.md` and always-on rules (every agent loads them on every call); for a delivery project, turn off the plugins and MCP servers the run doesn't use (`/plugin`, `/mcp`), because each one is loaded into every call of every agent.
@@ -582,6 +617,9 @@ bash .claude/skills/deliver/scripts/delivery-state.sh <command>
 | `msg add/answer/close/open` | Agent-to-agent messages |
 | `agent set/get` | Saved agent ids for continuing agents |
 | `usage sync/check/budget/context/summary` | The token ledger from provider-reported usage (the hooks run `sync`; exit 4 when the budget is reached; a new budget needs `--approved-by`); `context` says continue or fresh for an agent |
+| `wait "<question>"`, `wait list/clear`, `needs-human` | Questions only you can answer, and what stops the run until you act |
+| `ticket polish <role> <ms> "<finding>"` | Adds a P3 finding to the role's one polish ticket of the milestone |
+| `report [--html\|--json\|--md]` | The whole project: finished tickets, approvals, where the time went, agents, tokens, quality, what is left. `--html` writes one offline page, `.claude/delivery/report.html`; the short `docs/delivery/REPORT.md` is refreshed at every gate and milestone. For a run from before run times were recorded, run `usage sync --all` once |
 | `note "<text>"`, `fail …` | Checkpoints and skipped steps; failure reports |
 
 ---
@@ -590,7 +628,7 @@ bash .claude/skills/deliver/scripts/delivery-state.sh <command>
 ```bash
 bash .claude/hooks/test/run.sh
 ```
-It runs 277 checks against throwaway fixtures, covering:
+It runs over 400 checks against throwaway fixtures, covering:
 - secrets: fake keys, tokens, credentialed URLs;
 - production commands, force-push, triggers before and after G3;
 - edits to approved packages;
@@ -602,7 +640,8 @@ It runs 277 checks against throwaway fixtures, covering:
 - brand assets: SVG hygiene, reduced motion in animated SVGs, size budgets, no GIFs;
 - the ticket lifecycle (illegal transitions, history, bugs linked to their original);
 - checkpoints;
-- ownership.
+- ownership;
+- kit upgrades: edits kept, conflicts, refusals, one commit, approvals still valid.
 
 ---
 
@@ -627,8 +666,8 @@ It runs 277 checks against throwaway fixtures, covering:
 ├── skills/                    36 skills (each: SKILL.md + references/ + scripts/)
 │   └── deliver/
 │       ├── SKILL.md           the orchestrator
-│       ├── references/        workflow, gates, briefs, triage, collaboration, cost, memory, manifest, state schema
-│       └── scripts/           delivery-state.sh, check-ownership.sh
+│       ├── references/        workflow, gates, briefs, triage, collaboration, cost, memory, factory (autopilot), manifest, state schema
+│       └── scripts/           delivery-state.sh, delivery-report.sh, factory.sh (autopilot), kit-upgrade.sh, check-ownership.sh, app.sh
 ├── rules/                     13 rules
 └── hooks/                     guards, session context, lib.sh, test/run.sh
 CLAUDE.md                      project instructions loaded by every session
@@ -642,6 +681,7 @@ Created during a run, in the target project:
 ---
 
 ## Limitations and notes
+- The autopilot runs on your computer and your Claude plan: it stops when the computer is off, and after two failed sessions when your plan's usage limit is reached.
 - Designed first for new products. An existing codebase is brought in with `/deliver adopt`: the as-built documents are a working baseline, not a full specification, and they are only as complete as what the agents could read within the budget (the baseline lists what was not covered). Several independent products in one repository are adopted one scope at a time.
 - Subagents can't ask you questions or start other agents. Everything that needs you, or needs parallelism, goes through the orchestrator by design.
 - The orchestrator can't run `/compact` itself. It suggests it at gates and otherwise relies on automatic compaction.

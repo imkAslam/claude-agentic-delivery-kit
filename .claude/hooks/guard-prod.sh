@@ -45,6 +45,14 @@ if printf '%s' "$cmd" | grep -Eq '\.claude/delivery/(state|usage)\.json'; then
   fi
 fi
 
+# Autopilot (factory.sh): nobody is at the keyboard, so no command may record a human decision or lift that rule.
+# delivery-state.sh refuses these itself; this also stops a command that clears the variable first.
+if [ "${DELIVERY_AUTOPILOT:-0}" = "1" ]; then
+  if printf '%s' "$cmd" | grep -Eq "DELIVERY_AUTOPILOT|delivery-state\.sh[\"']?[[:space:]]+(approve|approve-baseline|reject|cr-open|usage[[:space:]]+budget|wait[[:space:]]+clear)([[:space:]]|\$)"; then
+    deny "the autopilot never records a human decision" "Record the question with: bash .claude/skills/deliver/scripts/delivery-state.sh wait \"<question>\" --options \"<a>|<b>\""
+  fi
+fi
+
 needs_g3=""
 while IFS= read -r seg; do
   s=$(dl_norm "$seg")

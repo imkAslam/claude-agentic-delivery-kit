@@ -23,6 +23,8 @@ PROGRESS_END="<!-- progress:end -->"
 TICKETS="docs/delivery/tickets"
 TSTAT_BEGIN="<!-- ticket-status:begin -->"
 TSTAT_END="<!-- ticket-status:end -->"
+REPORT_BEGIN="<!-- project-report:begin -->"   # docs/delivery/REPORT.md, written by delivery-report.sh
+REPORT_END="<!-- project-report:end -->"
 MAX="${DELIVERY_MAX_ROUNDS:-2}"            # review rounds per loop
 ATTEMPTS="${DELIVERY_MAX_ATTEMPTS:-3}"     # engineer attempts per ticket
 LANES="adopt understand plan build verify release done"
@@ -54,11 +56,11 @@ in_list() { local x="$1"; shift; for i in $*; do [ "$i" = "$x" ] && return 0; do
 
 sha_stdin() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}'; else shasum -a 256 | awk '{print $1}'; fi; }
 # file_sha <file>: the sha256 a gate approval records. The generated blocks (the PLAN.md progress board and the
-# status block of each ticket file) are left out, so redrawing them never invalidates an approved package.
+# status block of each ticket file, the whole of REPORT.md) are left out, so redrawing them never invalidates a gate.
 file_sha() {
-  if grep -qF -e "$PROGRESS_BEGIN" -e "$TSTAT_BEGIN" "$1" 2>/dev/null; then
-    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" -v tb="$TSTAT_BEGIN" -v te="$TSTAT_END" \
-      'index($0, b) == 1 || index($0, tb) == 1 {skip = 1} !skip {print} index($0, e) == 1 || index($0, te) == 1 {skip = 0}' "$1" | sha_stdin
+  if grep -qF -e "$PROGRESS_BEGIN" -e "$TSTAT_BEGIN" -e "$REPORT_BEGIN" "$1" 2>/dev/null; then
+    awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" -v tb="$TSTAT_BEGIN" -v te="$TSTAT_END" -v rb="$REPORT_BEGIN" -v re="$REPORT_END" \
+      'index($0, b) == 1 || index($0, tb) == 1 || index($0, rb) == 1 {skip = 1} !skip {print} index($0, e) == 1 || index($0, te) == 1 || index($0, re) == 1 {skip = 0}' "$1" | sha_stdin
   else
     sha_stdin < "$1"
   fi
@@ -105,7 +107,7 @@ PROGRESS_LANES='{
 
 # progress_render: prints the whole block, markers included
 progress_render() {
-  jq -r --argjson L "$PROGRESS_LANES" --argjson U "$(usage_json)" --argjson F "$(ticket_files_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
+  jq -r --argjson L "$PROGRESS_LANES" --slurpfile U <(usage_json) --argjson F "$(ticket_files_json)" --arg b "$PROGRESS_BEGIN" --arg e "$PROGRESS_END" '
     def words: {in_progress: "in progress", in_review: "in review", changes_requested: "changes requested", blocked: "BLOCKED"}[.] // .;
     def num: (ltrimstr("T-") | ltrimstr("ms-") | tonumber? // 0);
     def day: if . then .[0:10] else "" end;
@@ -122,6 +124,7 @@ progress_render() {
     | ($L[$lane].steps // [] | map(.[0]) | index($s.step)) as $si
     | ([$t[] | select(.status | IN("in_progress", "in_review", "changes_requested", "reopened"))] | length) as $active
     | ([($s.messages // [])[] | select(.status == "open" and .blocking)] | length) as $blocking
+    | ($s.waiting // []) as $w
     | def stepline($st; $state; $gk):
         (if ($st | length) > 2 then "⏸ " else "" end) as $pause
         | (if ($st | length) > 2 then (gate($gk; $g)) as $gs | ($gs | startswith("approved")) as $ok
@@ -149,6 +152,8 @@ progress_render() {
        + (if $lane == "build" and $s.milestone then " (\($s.milestone))" else "" end) end),
     "**Waiting on:** " + (if $lane == "done" then "nothing"
       elif (($L[$lane].steps // [])[$si // -1] // []) | length > 2 then "your decision at the gate"
+      elif ($w | length) > 0 then "your answer: \($w[0].question)" + (if ($w[0].options | length) > 0 then " (\($w[0].options | join(" / ")))" else "" end)
+        + (if ($w | length) > 1 then " and \(($w | length) - 1) more" else "" end)
       elif $blocking > 0 then "\($blocking) blocking question\(if $blocking > 1 then "s" else "" end) between agents"
       elif $active > 0 then "\($active) ticket\(if $active > 1 then "s" else "" end) being built or reviewed"
       else "the orchestrator" end),
@@ -198,7 +203,7 @@ progress_render() {
         ( $mt | sort_by(.key | num)[] | select((.value.bug_of // null) == null or ($t[.value.bug_of] // null) == null) as $x
           | tline($x.key; $x.value; ""),
             ( ($x.value.bugs // [])[] as $bk | select($t[$bk]) | tline($bk; $t[$bk]; "  ") ) ) ),
-    (([$U.entries[]? | .input + .cache_write + .cache_read + .output] | add // 0) as $tok
+    (([$U[0].entries[]? | .input + .cache_write + .cache_read + .output] | add // 0) as $tok
       | if $tok > 0 then "", "_Tokens used so far: \($tok | human) (reported by the provider)._" else empty end),
     $e' "$STATE"
 }
@@ -221,7 +226,7 @@ progress_write() {
     BLOCK="$block" awk -v b="$PROGRESS_BEGIN" -v e="$PROGRESS_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$PLAN" > "$tmp"
   elif [ -f "$PLAN" ]; then
-    { printf '%s\n\n' "$block"; cat "$PLAN"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$PLAN"; } > "$tmp"   # no blank line: it would count as a change of an approved PLAN.md
   else
     printf '%s\n' "$block" > "$tmp"
   fi
@@ -296,9 +301,9 @@ ticket_write() {
     BLOCK="$block" awk -v b="$TSTAT_BEGIN" -v e="$TSTAT_END" \
       'index($0, b) == 1 {skip = 1; print ENVIRON["BLOCK"]} !skip {print} index($0, e) == 1 {skip = 0}' "$f" > "$tmp"
   elif grep -q '^# ' "$f"; then
-    BLOCK="$block" awk '{print} !done && /^# / {print ""; print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
+    BLOCK="$block" awk '{print} !done && /^# / {print ENVIRON["BLOCK"]; done = 1}' "$f" > "$tmp"
   else
-    { printf '%s\n\n' "$block"; cat "$f"; } > "$tmp"
+    { printf '%s\n' "$block"; cat "$f"; } > "$tmp"
   fi
   mv "$tmp" "$f"
 }
@@ -355,16 +360,23 @@ usage_file_totals() {
 }
 # usage_sync_one <transcript> <key> <agent> <session|subagent>: add what this transcript used since its last sync,
 # attributed to the current lane/step. Idempotent: an unchanged file is skipped, a grown one adds only the difference.
+# The run time and the ticket of the run (delivery-report.sh) are stored with it; `--all` also fills them in for a
+# transcript that was recorded before they existed, without touching its tokens.
 usage_sync_one() {
-  local f="$1" key="$2" agent="$3" kind="$4" size old totals step tmp
+  local f="$1" key="$2" agent="$3" kind="$4" size old totals times step tmp
   size=$(wc -c < "$f" | tr -d ' ')
-  old=$(jq -r --arg k "$key" '.sources[$k].size // -1' "$USAGE")
-  [ "$size" = "$old" ] && return 0
+  old=$(jq -r --arg k "$key" '.sources[$k] | "\(.size // -1) \(if . and has("active_seconds") then "timed" else "" end)"' "$USAGE")
+  case "$old" in
+    "$size timed") return 0 ;;
+    "$size ") [ "${all:-0}" -eq 1 ] || return 0
+      times=$(run_times "$f" "$kind" "$agent") && usage_put_times "$key" "$times"; return 0 ;;
+  esac
   totals=$(usage_file_totals "$f") || return 0
+  times=$(run_times "$f" "$kind" "$agent") || times='{}'
   step=$(jq -r '(.lane // "") + "/" + (.step // "")' "$STATE")
   tmp=$(mktemp "${USAGE}.XXXXXX")
   if jq --arg k "$key" --arg a "$agent" --arg kind "$kind" --arg step "$step" --arg f "$f" --argjson size "$size" \
-       --argjson t "$totals" --arg now "$(now)" '
+       --argjson t "$totals" --argjson times "$times" --arg now "$(now)" '
     def d(a; b): if a > b then a - b else 0 end;
     (.sources[$k].models // {}) as $old
     | [ $t.models | to_entries[] | .key as $m | .value as $n | ($old[$m] // {}) as $o
@@ -378,7 +390,7 @@ usage_sync_one() {
           else .entries[$i] |= (.input += $e.input | .cache_write += $e.cache_write | .cache_read += $e.cache_read
                                 | .output += $e.output | .calls += $e.calls | .last = $now) end)
     | .sources[$k] = {agent: $a, kind: $kind, file: $f, size: $size, models: $t.models,
-                      last_context: $t.last_context, peak_context: $t.peak_context, updated: $now}' "$USAGE" > "$tmp"
+                      last_context: $t.last_context, peak_context: $t.peak_context, updated: $now} + $times' "$USAGE" > "$tmp"
   then mv "$tmp" "$USAGE"; else rm -f "$tmp"; fi
 }
 usage_budget() { # the human-approved budget in the ledger, else DELIVERY_TOKEN_BUDGET; 0 = none
@@ -397,6 +409,9 @@ usage_status() { # prints the total; BUDGET_WARNING at 80%; BUDGET_REACHED and r
   return 0
 }
 
+# The project report (`report`), the run times and the ticket of each agent run live in their own file.
+. "$(dirname "${BASH_SOURCE[0]}")/delivery-report.sh"
+
 log_gate() {
   mkdir -p "$(dirname "$LOG")"
   [ -f "$LOG" ] || printf '# Gate log\n\n| When (UTC) | Gate | Status | Decision | Approver | Notes |\n|---|---|---|---|---|---|\n' > "$LOG"
@@ -414,6 +429,11 @@ delivery-state.sh <command> [args]
   validated                                    record that every project.json command ran green
   round <loop-id> | round-reset <loop-id>      review-round counter (exit 3 + CAP_REACHED at the cap)
   note "<text>"                                record a note (e.g. a skipped step and why)
+  wait "<question>" [--options "a|b"]          record a question only the human can answer (used instead of asking in autopilot);
+                                               shown in summary, on the progress board and at session start
+  wait list | wait clear [<n>]                 the open questions, numbered; clear one (or all) once the human has answered
+  needs-human                                  what stops the run until the human acts, as one line:
+                                               gate|question|stuck<TAB><text>, "done", or "none" (read by factory.sh)
   approve <gate> <decision> "<approver>" "<notes>" <path>...   human approval tied to file hashes
   approve-baseline "<approver>" "<notes>" <path>...   adopt runs only: one human approval of the as-built package;
                                                records baseline, g1 and g2 together and tags the commit delivery-baseline
@@ -433,14 +453,20 @@ delivery-state.sh <command> [args]
                                                statuses: backlog ready in_progress in_review changes_requested
                                                approved done verified reopened blocked cancelled
   ticket show <id>                             fields, links (bug of / bugs) and the status history
+  ticket polish <role> <ms-n> "<finding>"      add a P3 finding to the role's one polish ticket of that milestone (created when
+                                               missing, as a backlog chore; set it to ready once the features are done)
   ticket attempt <id>                          increment attempts (exit 3 + CAP_REACHED at the cap)
-  ticket set <id> <branch|tracker_ref|title|size|checklist> <value>
+  ticket set <id> <branch|tracker_ref|title|size|checklist|paths|depends_on> <value>
                                                checklist: "<item>|<item>" replaces the items (unchanged items keep their tick)
   ticket tick <id> <n>[,<n>...] [--undo]       tick checklist items (from the engineer's CHECKLIST line); shows n/total
   progress [--check|--print]                   rewrite the progress board at the top of docs/delivery/PLAN.md and the status
                                                block of every ticket file in docs/delivery/tickets/ (created when missing);
                                                done automatically after every change (DELIVERY_PROGRESS=off turns that off);
                                                --check exits 1 when the board or a ticket file is out of date; --print shows the board
+  report [--html [file]|--json|--md [file]]    the whole project: what is finished, where the time went, agents, tokens, quality, what
+                                               is left and what waits for you. No option: the short summary on screen; --html writes
+                                               .claude/delivery/report.html (one file, opens offline); --md rewrites
+                                               docs/delivery/REPORT.md (also done at every gate and milestone)
   branch milestone <ms-n>                      create develop from the default branch if missing; refuse while the previous
                                                milestone is not merged into develop; create ms-<n>/integration from develop
   branch ticket <id> [--base <branch>]         name, create and record the ticket branch: feature|chore|spike|bugfix/<id>-<slug>
@@ -462,7 +488,8 @@ delivery-state.sh <command> [args]
   msg answer <M-id> <from> "<body>" | msg close <M-id> | msg open [to]
   agent set <key> <agent-id> | agent get <key>    remember subagent ids so they can be continued (SendMessage)
   usage sync [--agent-type t] [transcript...]  record provider-reported usage from Claude Code transcripts (the record-usage.sh
-                                               hook calls it; with no file or --all [--since ISO]: every session of this project);
+                                               hook calls it; with no file or --all [--since ISO]: every session of this project,
+                                               also filling in run times that were not recorded yet);
                                                exit 4 + BUDGET_REACHED when the budget is hit
   usage check                                  the total against the budget (exit 4 + BUDGET_REACHED at 100%)
   usage context <agent-id|key>                 the agent's current context: continue it, or start fresh above DELIVERY_FRESH_CONTEXT
@@ -479,6 +506,14 @@ log_msg() { # messages live in the run state; the file is only kept up for older
 }
 
 cmd="${1:-help}"; A1="${2:-}"; A2="${3:-}"; shift || true
+# Autopilot (factory.sh sets DELIVERY_AUTOPILOT=1): nobody is at the keyboard, so nothing that records a human's
+# decision may run. The runner stops at the gate or question and the human decides in a normal session.
+if [ "${DELIVERY_AUTOPILOT:-0}" = "1" ]; then
+  case "$cmd:$A1" in
+    approve:*|approve-baseline:*|reject:*|cr-open:*|usage:budget|wait:clear)
+      die "refused: '$cmd' records a human decision, and the autopilot is running with nobody at the keyboard. Record what you need with: delivery-state.sh wait \"<question>\" --options \"<a>|<b>\", then go on with work that doesn't depend on it or end the turn" ;;
+  esac
+fi
 case "$cmd" in
   init)
     mode="new"
@@ -502,9 +537,10 @@ case "$cmd" in
     ;;
   summary)
     need_state
-    jq -r --arg max "$MAX" --argjson U "$(usage_json)" '
+    jq -r --arg max "$MAX" --slurpfile U <(usage_json) '
       (if (.mode // "new") == "adopt" then "Mode: adopt (existing codebase)   Baseline: " + (if .baseline then "\(.baseline.tag) @ \(.baseline.commit[0:7])" else "not approved yet" end) else empty end),
       "Lane: \(.lane)   Step: \(.step)   Milestone: \(.milestone // "-")",
+      ((.waiting // []) | to_entries[] | "Waiting for you (\(.key + 1)): \(.value.question)" + (if (.value.options | length) > 0 then " [\(.value.options | join(" | "))]" else "" end)),
       "Gates: " + ([.gates | to_entries[] | "\(.key)=\(.value.status)" + (if .value.decision then "(\(.value.decision))" else "" end)] | join("  ")),
       "Tickets: " + (if (.tickets | length) == 0 then "none" else ([.tickets | to_entries | group_by(.value.status)[] | "\(.[0].value.status)=\(length)"] | join("  ")) end),
       (([.tickets[] | select((.type // "") == "bug" and ((.status | IN("done", "verified", "cancelled")) | not))]) as $b | if ($b | length) > 0 then "Open bugs: \($b | length) (" + ([$b | group_by(.severity)[] | "\(.[0].severity)=\(length)"] | join(" ")) + ")" else empty end),
@@ -514,7 +550,7 @@ case "$cmd" in
       (([(.messages // [])[] | select(.status == "open")]) as $m | if ($m | length) > 0 then "Open messages: \([$m[] | select(.blocking)] | length) blocking, \([$m[] | select(.blocking | not)] | length) other" else empty end),
       (if (.rounds | length) > 0 then "Rounds: " + ([.rounds | to_entries[] | "\(.key)=\(.value)/\($max)"] | join("  ")) else empty end),
       (if ((.notes // []) | length) > 0 then "Last note: \(.notes[-1].text)" else empty end),
-      (($U.entries // []) as $e | if ($e | length) > 0 then "Usage: \([$e[] | .input + .cache_write + .cache_read + .output] | add) tokens, provider-reported (\([$U.sources[]? | select(.kind == "session")] | length) main sessions, \([$U.sources[]? | select(.kind == "subagent")] | length) agent runs)" else empty end),
+      (($U[0].entries // []) as $e | if ($e | length) > 0 then "Usage: \([$e[] | .input + .cache_write + .cache_read + .output] | add) tokens, provider-reported (\([$U[0].sources[]? | select(.kind == "session")] | length) main sessions, \([$U[0].sources[]? | select(.kind == "subagent")] | length) agent runs)" else empty end),
       "Validated: \(.validated_at // "no")   Updated: \(.updated_at // "-")"' "$STATE"
     usage_status | grep '^BUDGET_' || true
     ;;
@@ -546,6 +582,50 @@ case "$cmd" in
     ;;
   note)
     need_state; upd '.notes += [{ts: $now, text: $t}]' --arg t "${1:-}"
+    ;;
+  wait)
+    need_state
+    case "${1:-}" in
+      "") die "usage: wait \"<question>\" [--options \"a|b\"] | wait list | wait clear [<n>]" ;;
+      list) jq -r '(.waiting // []) | to_entries[] | "\(.key + 1)\t\(.value.question)\t\(.value.options | join(" | "))"' "$STATE" ;;
+      clear)
+        case "${2:-}" in
+          "") upd '.waiting = []' ;;
+          *[!0-9]*|0) die "usage: wait clear [<n>] (the number from: wait list)" ;;
+          *) [ "$2" -le "$(jq '(.waiting // []) | length' "$STATE")" ] || die "no waiting question number $2"
+             upd 'del(.waiting[$n | tonumber - 1])' --arg n "$2" ;;
+        esac ;;
+      *)
+        q="$1"; shift; opts=""
+        while [ $# -gt 0 ]; do
+          case "$1" in --options) [ $# -ge 2 ] || die "--options needs a value"; opts="$2"; shift 2 ;; *) die "unknown option: $1" ;; esac
+        done
+        # the same question twice is one question
+        upd 'if any((.waiting // [])[]; .question == $q) then . else
+               .waiting = ((.waiting // []) + [{question: $q, ts: $now,
+                 options: ($o | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0)))}]) end' --arg q "$q" --arg o "$opts"
+        echo "recorded: the human sees this question at the next stop" ;;
+    esac
+    ;;
+  needs-human)
+    # One line for factory.sh: does anything in the state stop the run until a human acts?
+    need_state
+    jq -r --argjson L "$PROGRESS_LANES" --argjson cap "$ATTEMPTS" '
+      . as $s | (.tickets // {}) as $t
+      | ([($L[$s.lane].steps // [])[] | select(.[0] == $s.step and length > 2)][0]) as $gate
+      | (if $gate then (if $gate[2] == "mbr" then "mbr:\($s.milestone)" else $gate[2] end) else null end) as $key
+      | ([(.waiting // [])[].question] + [(.messages // [])[] | select(.status == "open" and .blocking and .to == "human") | .body]) as $q
+      | def capped: (.status | IN("changes_requested", "reopened")) and ((.attempts // 0) >= $cap);
+        [$t | to_entries[] | select($s.lane != "build" or .value.milestone == $s.milestone)] as $mine
+      | [$mine[] | select(.value | .status == "blocked" or capped)] as $stuck
+      | [$mine[] | select(.value | (capped | not) and ((.status | IN("in_progress", "in_review", "approved", "changes_requested", "reopened"))
+          or (.status == "ready" and all((.depends_on // [])[]; ($t[.].status // "") | IN("done", "verified")))))] as $moving
+      | if $s.lane == "done" then "done"
+        elif $key and ($s.gates[$key].status // "pending") != "approved" then "gate\t\($key)"
+        elif ($q | length) > 0 then "question\t\($q[0] | gsub("[\t\n]"; " "))"
+        elif ($s.lane | IN("build", "verify", "release")) and ($stuck | length) > 0 and ($moving | length) == 0
+          then "stuck\t" + ([$stuck[] | "\(.key) (\(.value.title))"] | join(", "))
+        else "none" end' "$STATE"
     ;;
   approve)
     need_state; [ $# -ge 5 ] || die "usage: approve <gate> <decision> <approver> <notes> <path>..."
@@ -761,7 +841,8 @@ EOF
         [ -z "$size" ] || in_list "$size" "S M L" || die "size must be S, M or L (split anything larger)"
         if [ "$type" = "bug" ]; then
           [ -n "$of" ] || die "a bug needs --of <original ticket id> (or --of none, with the reason in --found-in)"
-          in_list "$sev" $SEVERITIES || die "a bug needs --severity P1|P2|P3"
+          in_list "$sev" $SEVERITIES || die "a bug needs --severity P1|P2 (a P3 goes to the polish ticket: ticket polish)"
+          [ "$sev" != "P3" ] || die "a P3 finding never becomes a ticket of its own (triage.md). Add it to the role's polish ticket: ticket polish $role $ms \"$title\""
           if [ "$of" != "none" ]; then
             [ "$(jq -r --arg o "$of" '.tickets[$o] // empty' "$STATE")" != "" ] || die "original ticket $of not found"
           fi
@@ -779,6 +860,24 @@ EOF
             | if $of != "" and $of != "none" then .tickets[$of].bugs = ((.tickets[$of].bugs // []) + [$i]) else . end' \
           --arg i "$id" --arg r "$role" --arg m "$ms" --arg t "$title" --arg d "$deps" --arg ty "$type" \
           --arg sz "$size" --arg of "$of" --arg sev "$sev" --arg f "$found" --arg st "$st" --arg p "$paths" --arg cl "$checklist"
+        ;;
+      polish)
+        # one chore per role and milestone collects the P3 findings, so none of them costs a build and review cycle
+        [ $# -eq 3 ] && [ -n "$3" ] || die "usage: ticket polish <role> <ms-n> \"<finding>\""
+        item=$(printf '%s' "$3" | tr '|\n' '/ ')
+        id=$(jq -r --arg r "$1" --arg m "$2" '[.tickets | to_entries[] | select(.value.polish and .value.role == $r and .value.milestone == $m)][0].key // empty' "$STATE")
+        if [ -n "$id" ]; then
+          st=$(jq -r --arg i "$id" '.tickets[$i].status' "$STATE")
+          in_list "$st" "backlog ready" || die "$id, the $1 polish ticket of $2, is already $st: add this finding to the next milestone's polish ticket"
+        else
+          id=$(jq -r '[.tickets | keys[] | capture("^T-(?<n>[0-9]+)$").n | tonumber] | (max // 0) + 1 | tostring | "T-" + ("000"[length:] + .)' "$STATE")
+          upd '.tickets[$i] = {title: "Polish: small review findings", type: "chore", polish: true, role: $r, milestone: $m, status: "backlog", size: "S",
+                attempts: 0, depends_on: [], paths: [], branch: null, tracker_ref: null, checklist: [], bug_of: null, severity: null, found_in: null, bugs: [],
+                history: [{from: null, to: "backlog", ts: $now, note: "created for P3 findings"}]}' --arg i "$id" --arg r "$1" --arg m "$2"
+        fi
+        upd 'if any(.tickets[$i].checklist[]; .item == $it) then . else .tickets[$i].checklist += [{item: $it, done: false}] end' --arg i "$id" --arg it "$item"
+        progress_auto "$id"
+        jq -r --arg i "$id" '"\($i) (\(.tickets[$i].role) polish, \(.tickets[$i].milestone)): \(.tickets[$i].checklist | length) finding(s)"' "$STATE"
         ;;
       status)
         [ $# -ge 2 ] || die "usage: ticket status <id> <status> [--note \"<text>\"] [--force \"<reason>\"]"
@@ -826,7 +925,7 @@ EOF
         ;;
       set)
         [ $# -eq 3 ] || die "usage: ticket set <id> <field> <value>"
-        in_list "$2" "branch tracker_ref title size checklist" || die "field must be branch, tracker_ref, title, size or checklist"
+        in_list "$2" "branch tracker_ref title size checklist paths depends_on" || die "field must be branch, tracker_ref, title, size, checklist, paths or depends_on"
         [ "$(jq -r --arg i "$1" '.tickets[$i] // empty' "$STATE")" != "" ] || die "no ticket $1"
         [ "$2" != "size" ] || in_list "$3" "S M L" || die "size must be S, M or L"
         if [ "$2" = "checklist" ]; then
@@ -834,6 +933,14 @@ EOF
           upd '(.tickets[$i].checklist // []) as $old
                | .tickets[$i].checklist = ($v | split("|") | map(gsub("^ +| +$"; "")) | map(select(length > 0))
                    | map(. as $it | {item: $it, done: (any($old[]; .item == $it and .done))}))' --arg i "$1" --arg v "$3"
+        elif [ "$2" = "paths" ] || [ "$2" = "depends_on" ]; then   # comma-separated, as in ticket add
+          if [ "$2" = "depends_on" ]; then
+            for d in $(printf '%s' "$3" | tr ',' ' '); do
+              [ "$d" != "$1" ] || die "$1 can't depend on itself"
+              [ "$(jq -r --arg i "$d" '.tickets[$i] // empty' "$STATE")" != "" ] || die "no ticket $d"
+            done
+          fi
+          upd '.tickets[$i][$f] = ($v | split(",") | map(gsub("^ +| +$"; "")) | map(select(length > 0)))' --arg i "$1" --arg f "$2" --arg v "$3"
         else
           upd '.tickets[$i][$f] = $v' --arg i "$1" --arg f "$2" --arg v "$3"
         fi
@@ -852,7 +959,7 @@ EOF
           --arg i "$id" --arg ks "$items" --argjson v "$val"
         jq -r --arg i "$id" '.tickets[$i].checklist as $c | "\($i) checklist: \([$c[] | select(.done)] | length)/\($c | length)"' "$STATE"
         ;;
-      *) die "usage: ticket add|status|show|attempt|set|tick ..." ;;
+      *) die "usage: ticket add|status|show|attempt|set|tick|polish ..." ;;
     esac
     ;;
   branch)
@@ -974,7 +1081,13 @@ EOF
           | [ ($a.value.paths // [])[] as $pa | ($b.value.paths // [])[] as $pb | select(overlap($pa; $pb)) | "\($pa) and \($pb)" ] as $o
           | select(($o | length) > 0)
           | "FAIL\t\($a.key) and \($b.key) can run at the same time but touch the same files (\($o[0])): split the files, or put the shared file in a foundation ticket" ),
-        ( $ms[] | select(((.value.paths // []) | length) == 0) | "WARN\t\(.key) has no paths, so overlaps cannot be checked (ticket add --paths)" ),
+        ( $ms[] | select(((.value.paths // []) | length) == 0 and (.value.polish | not)) | "WARN\t\(.key) has no paths, so overlaps cannot be checked (ticket add --paths)" ),
+        ( [$t[] | (.depends_on // [])[]] as $needed   # foundation: a chore that another ticket waits for, or named so
+          | ([$ms[] | select((.value.type // "feature") == "feature")] | length) as $nf
+          | ([$ms[] | select((.value.type // "") == "chore" and (.key | IN($needed[]) | not) and (.value.title | test("foundation"; "i") | not))] | length) as $nc
+          | ([$ms[] | select((.value.type // "") == "bug")] | length) as $nb
+          | select($nc + $nb > $nf)
+          | "WARN\t\($m) has more follow-up work than features (\($nc) chores and \($nb) bugs, \($nf) features; foundation tickets not counted): bundle small chores of one role (up to 5 in one ticket) and move P3 findings to the polish ticket" ),
         ( ($feat | map(select(all((.value.depends_on // [])[]; ($t[.].milestone != $m) or (($t[.].type // "feature") == "chore")))) | length) as $par
           | "plan: \($ms | length) tickets in \($m), \($feat | length) feature tickets, \($par) can start together once the foundation is done" )' "$STATE")
     printf '%s\n' "$res"
@@ -1007,7 +1120,7 @@ EOF
     ;;
   stats)
     need_state
-    jq -r --arg m "${1:-}" --argjson U "$(usage_json)" '
+    jq -r --arg m "${1:-}" --slurpfile U <(usage_json) '
       def returns: [(.value.history // [])[] | select(.to == "changes_requested" or .to == "reopened")] | length;
       [.tickets | to_entries[] | select($m == "" or .value.milestone == $m)] as $ts
       | "Tickets: \($ts | length)   done: \([$ts[] | select(.value.status | IN("done", "verified"))] | length)   bugs: \([$ts[] | select((.value.type // "") == "bug")] | length)",
@@ -1015,7 +1128,7 @@ EOF
           | "\($g[0].value.role): \($g | length) tickets, \([$g[].value.attempts // 0] | add) attempts, \([$g[] | returns] | add) sent back by review or reopened, \([$g[] | select(((.value.bugs // []) | length) > 0)] | length) with bugs found later" ),
         ( [$ts[] | {k: .key, n: returns, a: (.value.attempts // 0)} | select((.n + .a) > 1)] | sort_by(-(.n + .a)) | .[0:5]
           | if length > 0 then "Most rework: " + (map("\(.k) (\(.a) attempts, \(.n) returns)") | join(", ")) else "Most rework: none" end ),
-        ( (($U.entries // []) | map(. + {t: (.input + .cache_write + .cache_read + .output)})) as $u | if ($u | length) > 0
+        ( (($U[0].entries // []) | map(. + {t: (.input + .cache_write + .cache_read + .output)})) as $u | if ($u | length) > 0
           then "Tokens by agent (whole run): " + ([$u | group_by(.agent)[] | {a: .[0].agent, t: ([.[].t] | add), n: ([.[].source] | unique | length)}] | sort_by(-.t) | .[0:8] | map("\(.a) \(.t) in \(.n) runs") | join(" · "))
           else empty end )' "$STATE"
     ;;
@@ -1071,11 +1184,13 @@ EOF
   agent)
     need_state; sub="${1:-}"; shift || true
     case "$sub" in
-      set) [ $# -eq 2 ] || die "usage: agent set <key> <agent-id>"; upd '.agents = ((.agents // {}) + {($k): $v})' --arg k "$1" --arg v "$2" ;;
+      set) [ $# -eq 2 ] || die "usage: agent set <key> <agent-id>"; upd '.agents = ((.agents // {}) + {($k): $v})
+             | if ($k | startswith("ticket:")) then .agent_runs = ((.agent_runs // []) + [{key: $k, agent_id: $v, ts: $now}]) else . end' --arg k "$1" --arg v "$2" ;;
       get) [ $# -eq 1 ] || die "usage: agent get <key>"; jq -r --arg k "$1" '(.agents // {})[$k] // empty' "$STATE" ;;
       *) die "usage: agent set|get ..." ;;
     esac
     ;;
+  report) need_state; report_cmd "$@" ;;
   progress)
     need_state
     case "${1:-}" in
@@ -1100,5 +1215,7 @@ case "$cmd" in
   fail) progress_auto "$A1" ;;
   branch) case "$A1" in ticket|handover) progress_auto "$A2" ;; esac ;;
   agent) case "$A1:$A2" in set:ticket:*) progress_auto "${A2#ticket:}" ;; esac ;;
-  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|round-reset) progress_auto ;;
+  init|set-step|milestone|approve|approve-baseline|reject|cr-open|cr-close|msg|note|wait|round-reset) progress_auto ;;
 esac
+# the short whole-project report is refreshed at every gate decision and milestone
+case "$cmd:$A1:$A2" in approve:*|approve-baseline:*|reject:*|milestone:*|set-step:build:mbr) report_auto ;; esac

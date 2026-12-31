@@ -20,7 +20,7 @@ LESSONS: <≤5 lines for this role from docs/delivery/LESSONS.md>               
 CODEMAP: docs/CODEMAP.md (read first; before milestone 1 is integrated: PRD §11) (build + review steps)
 GUIDES: .claude/skills/coding-foundations/references/OOP_AND_PATTERNS.md + <GUIDE>.md for each roles.<role>.guides  (build + review steps)
 COLLABORATORS: <agents you may message for this step, from collaboration.md>
-CONSTRAINTS: frozen contracts · no secrets · deploys only via CI · stay in owned paths · engineering-principles + coding-standards (+ database-standards for data work)
+CONSTRAINTS: frozen contracts · no secrets · deploys only via CI · stay in owned paths · engineering-principles + coding-standards (+ database-standards for data work) · in autopilot: plain pre-approved commands only, no shell variables or $(…); a refusal is about that one command (factory.md)
 RETURN: end with the return block from .claude/skills/deliver/references/briefs.md
 ```
 

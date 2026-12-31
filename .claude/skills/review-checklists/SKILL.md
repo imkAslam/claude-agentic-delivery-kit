@@ -10,12 +10,15 @@ user-invocable: false
 **Verdict:** `APPROVE` only when there are no P1 or P2 findings (no CRITICAL/HIGH for security). P3 findings are allowed and get listed as notes: they **never start another round** (the engineer fixes them only while touching that code anyway). The same rule holds for every document review loop (PRD, architecture, design, release). Each finding: `[sev] file:line — problem — required change`.
 **Severity:** P1 = wrong behavior, data loss, a security hole, or a broken contract or boundary · P2 = a missing AC/state/test, or a maintainability or performance risk that will bite · P3 = style or a nit.
 
+**P3 findings** go to the orchestrator as notes; it collects them in the role's one polish ticket of the milestone (triage.md). Never ask for a separate ticket for a P3.
+**Size S tickets have one reviewer.** When the diff touches the database or a security-sensitive area, that specialist reviews instead of the role reviewer (security first when both are touched) and covers the Common list, the role's list and their own. Re-run lint, typecheck and only the affected tests; `commit-gate.sh` has run the role's full commands at the commit. Size M and L: specialists review in addition, with the role's full commands.
+
 ## Common (every review)
 - [ ] Every changed path is inside the role's owned paths. No contract or unowned shared-file edits.
 - [ ] The code follows the chosen patterns (design-architecture → FOLDER_STRUCTURES, `project.json → architecture`): new code sits in its module or feature folder, other modules are used only through their door, no feature imports another feature, nothing lands in a catch-all folder.
 - [ ] **Nothing is rewritten that already exists** (DRY): a component, hook, helper or building block duplicated from a shared home (`components/ui`, `components/shared`, `hooks/`, `lib/`, `shared/`, `packages/`) is P2; so is a shared abstraction built before a second use needs it (YAGNI, P3).
 - [ ] Each AC in the ticket is implemented **and** covered by a test that would fail without it.
-- [ ] You re-ran the role's lint, typecheck and test yourself, and they're green.
+- [ ] You re-ran the role's lint, typecheck and test yourself (size S: only the affected tests), and they're green.
 - [ ] No secrets, credentials or personal data in code, config, fixtures or logs.
 - [ ] Errors are handled at the boundaries. No swallowed exceptions or silent fallbacks.
 - [ ] Comments: one doc comment at the top of each function, method and class; no line-by-line comments in bodies.
