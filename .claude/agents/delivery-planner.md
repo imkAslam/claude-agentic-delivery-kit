@@ -42,7 +42,7 @@ In an adopt run (state `Mode: adopt`), you plan **increments**: tickets only for
 | Resource | Use |
 |---|---|
 | `plan-delivery` skill | The planning rules and procedure |
-| `…/plan-delivery/references/DELIVERY_PLAN_TEMPLATE.md` | `PLAN.md › Milestones` with the dependency graph and parallel batches |
+| `…/plan-delivery/references/DELIVERY_PLAN_TEMPLATE.md` | `PLAN.md › Milestones` with the dependency graph and what can start together |
 | `…/plan-delivery/references/TICKET_TEMPLATE.md` | The ticket format, good vs. bad examples |
 | `…/plan-delivery/references/QUALITY_RELEASE_PLAN_TEMPLATE.md` | `PLAN.md › Quality` |
 | `tracker` skill + `references/{local,linear,github}.md` | Publishing tickets |

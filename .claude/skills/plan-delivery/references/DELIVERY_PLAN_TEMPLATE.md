@@ -39,8 +39,8 @@ flowchart LR
   T003 --> T006 --> T007
 ```
 
-## Waves
-Tickets that start together (no file overlap; `plan-check` confirms it): wave 1 {T-001, T-002, T-003} → wave 2 {T-005, T-006} → wave 3 {T-004, T-007}. No durations, days or dates: sizes are content (S/M/L).
+## What can start together
+No file overlap; `plan-check` confirms it. At once: {T-001, T-002, T-003}. After T-002 is merged: {T-005}. After T-003: {T-006}. Each ticket starts as soon as its own dependencies are merged and a slot is free, never when a whole set is finished. No durations, days or dates: sizes are content (S/M/L).
 
 ## Risks
 | Risk | Milestone | Mitigation |

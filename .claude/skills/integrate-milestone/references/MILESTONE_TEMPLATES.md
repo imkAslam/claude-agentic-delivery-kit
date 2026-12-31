@@ -23,7 +23,7 @@ The `check-hygiene.sh` summary line; the chore tickets that removed leftovers (t
 The `delivery-state.sh stats <ms>` numbers, what went wrong and why, and numbered suggestions (S1, S2, …) with the expected benefit. Nothing is applied unless the human chooses it at the review.
 
 ## Reviewers' notes
-A summary of the role reviewers' P3 findings that are still open.
+The P3 findings that are still open: the ones waiting in a polish ticket.
 ```
 
 ## REVIEW.md › Tickets
