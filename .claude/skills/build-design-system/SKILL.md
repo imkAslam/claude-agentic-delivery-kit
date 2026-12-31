@@ -82,7 +82,7 @@ Follow [DESIGN_QA.md](references/DESIGN_QA.md) §B and write `milestones/<ms>/RE
 └── scripts/
     ├── check-tokens.sh            # validates tokens.json, resolves aliases, WCAG contrast + OKLab distinctness (with CVD simulation) per theme, --css export
     ├── check-assets.sh            # SVG hygiene, reduced-motion block in animated SVGs, size budgets, no GIFs
-    ├── check-ui.sh                # lints what a mockup or a running screen actually draws (desktop + narrow); exit 1 = findings, 3 = no renderer
+    ├── check-ui.sh                # lints what a mockup or a running screen actually draws (five widths, phone to desktop); exit 1 = findings, 3 = no renderer
     ├── check-fidelity.sh          # built screen against its mockup, region by region + a side-by-side PNG; exit 1 = differences, 3 = no renderer
     ├── render-lib.sh              # finds Playwright or Chrome for the two checks above
     └── render-png.sh              # HTML → PNG (Playwright, else installed Chrome/Chromium); exit 3 = not rendered

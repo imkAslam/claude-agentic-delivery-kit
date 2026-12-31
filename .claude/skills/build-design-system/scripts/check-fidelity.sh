@@ -24,8 +24,8 @@ case "$width" in ''|*[!0-9]*) usage ;; esac; case "$tol" in ''|*[!0-9]*) usage ;
 command -v jq >/dev/null 2>&1 || { echo "check-fidelity: jq is required" >&2; exit 2; }
 PROBE="$(cd "$(dirname "$0")/../assets" && pwd -P)/ui-fidelity.js"
 . "$(dirname "$0")/render-lib.sh"
-[ -f "$mock" ] || { echo "check-fidelity: missing $mock (the mockup is a local file)" >&2; exit 2; }
-if is_url "$built"; then remote=1; else remote=0; [ -f "$built" ] || { echo "check-fidelity: missing $built" >&2; exit 2; }; fi
+[ -f "$(page_file "$mock")" ] || { echo "check-fidelity: missing $mock (the mockup is a local file)" >&2; exit 2; }
+if is_url "$built"; then remote=1; else remote=0; [ -f "$(page_file "$built")" ] || { echo "check-fidelity: missing $built" >&2; exit 2; }; fi
 engine=$(render_engine "$remote") || { echo "$engine"; exit 3; }
 if [ "$engine" = chrome ] && [ "$width" -lt 500 ]; then
   echo "note: headless Chrome cannot go below 500 px; compared at 500 px instead of $width"; width=500

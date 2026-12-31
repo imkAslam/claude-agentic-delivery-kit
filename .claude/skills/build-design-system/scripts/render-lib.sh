@@ -14,8 +14,13 @@ chrome_bin() { # prints the installed Chrome/Chromium; 1 = none
 
 is_url() { case "$1" in http://*|https://*) return 0 ;; *) return 1 ;; esac; }
 
-page_url() { # page_url <file | url>
-  if is_url "$1"; then printf '%s' "$1"; else printf 'file://%s/%s' "$(cd "$(dirname "$1")" && pwd -P)" "$(basename "$1")"; fi
+# A local page may carry options behind its name (mockup.html?theme=dark), like a URL does.
+page_file() { printf '%s' "${1%%[?#]*}"; }
+page_options() { local f; f=$(page_file "$1"); printf '%s' "${1#"$f"}"; }
+
+page_url() { # page_url <file[?options] | url>
+  local f; is_url "$1" && { printf '%s' "$1"; return; }
+  f=$(page_file "$1"); printf 'file://%s/%s%s' "$(cd "$(dirname "$f")" && pwd -P)" "$(basename "$f")" "$(page_options "$1")"
 }
 
 render_engine() { # render_engine <has a url: 0|1>: playwright, else chrome (local files only); prints the reason and returns 3 when neither
@@ -26,13 +31,17 @@ render_engine() { # render_engine <has a url: 0|1>: playwright, else chrome (loc
 }
 
 # Playwright through Node: works for URLs and files, with the real phone width. An empty script only takes the picture.
+# When its own browser was never downloaded, it drives the installed Chrome.
 pw_run() { # pw_run <url> <width> <height> <script> <result id> [out.png]
-  node -e '
+  INSTALLED_CHROME=$(chrome_bin) node -e '
     const { chromium } = require("playwright");
     const fs = require("fs");
     (async () => {
       const [url, w, h, script, id, png] = process.argv.slice(1);
-      const b = await chromium.launch();
+      const b = await chromium.launch().catch((e) => {
+        if (!process.env.INSTALLED_CHROME) throw e;
+        return chromium.launch({ executablePath: process.env.INSTALLED_CHROME });
+      });
       const p = await b.newPage({ viewport: { width: +w, height: +h }, bypassCSP: true, storageState: process.env.UI_AUTH_STATE || undefined });
       await p.goto(url, { waitUntil: "load" });
       if (script) {
@@ -46,15 +55,24 @@ pw_run() { # pw_run <url> <width> <height> <script> <result id> [out.png]
 }
 
 # Headless Chrome: a temporary copy of the page (next to it, so relative assets resolve) with the script appended;
-# the DOM dump then carries the result.
-chrome_run() { # chrome_run <file> <width> <height> <script> <result id>
-  local dir tmp bin dump
+# the DOM dump then carries the result. Its window cannot be narrower than 500 px, so a phone width is rendered in a
+# frame of that width (media queries follow the frame), which hands its result to the page around it.
+chrome_run() { # chrome_run <file[?options]> <width> <height> <script> <result id>
+  local file dir tmp frame="" open w="$2" bin dump
   bin=$(chrome_bin) || return 3
-  dir=$(cd "$(dirname "$1")" && pwd -P); tmp="$dir/.check-ui-$$.html"
-  { cat "$1"; printf '\n<script>\n'; cat "$4"; printf '\n</script>\n'; } > "$tmp"
+  file=$(page_file "$1"); dir=$(cd "$(dirname "$file")" && pwd -P); tmp="$dir/.check-ui-$$.html"
+  { cat "$file"; printf '\n<script>\n'; cat "$4"; printf '\n</script>\n'; } > "$tmp"
+  open="file://$tmp$(page_options "$1")"
+  if [ "$w" -lt 500 ]; then
+    printf '<script>(function send() { var e = document.getElementById("%s"); if (e) parent.postMessage(e.textContent, "*"); else setTimeout(send, 100); })()</script>\n' "$5" >> "$tmp"
+    frame="$dir/.check-ui-$$-frame.html"; w=500
+    printf '<!doctype html><body><iframe width="%s" height="%s" style="border:0" src="%s"></iframe><script>addEventListener("message", function (m) { var e = document.createElement("pre"); e.id = "%s"; e.textContent = m.data; document.body.appendChild(e); })</script></body>\n' \
+      "$2" "$3" ".check-ui-$$.html$(page_options "$1" | sed 's/&/\&amp;/g; s/"/\&quot;/g')" "$5" > "$frame"
+    open="file://$frame"
+  fi
   dump=$("$bin" --headless=new --disable-gpu --hide-scrollbars --no-first-run --no-default-browser-check \
-         --window-size="$2,$3" --virtual-time-budget=4000 --dump-dom "file://$tmp" 2>/dev/null)
-  rm -f "$tmp"
+         --window-size="$w,$3" --virtual-time-budget=4000 --dump-dom "$open" 2>/dev/null)
+  rm -f "$tmp" ${frame:+"$frame"}
   printf '%s' "$dump" | tr '\n' '\036' | sed -n 's/.*<pre id="'"$5"'">\([^<]*\)<\/pre>.*/\1/p' | tr '\036' '\n' \
     | sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&nbsp;/ /g' -e 's/&amp;/\&/g'
 }
