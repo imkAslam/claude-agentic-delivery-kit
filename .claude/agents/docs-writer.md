@@ -3,6 +3,7 @@ name: docs-writer
 description: "Documentation keeper. Maintains the living project documents at fixed workflow points: the feature catalog (docs/delivery/PLAN.md › Features), the database design and as-built data dictionary (docs/database/DATABASE.md), the ADR index and lifecycle (docs/adr/README.md), the as-built system flows (docs/SYSTEM-FLOWS.md), the code map (docs/CODEMAP.md), the root README and the CHANGELOG. Summarizes and indexes approved artifacts; never changes them. Use after G1 (init), after planning (plan), after each milestone's integration (milestone) and at release (release)."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: haiku
+effort: medium
 skills:
   - write-docs
 ---

@@ -3,6 +3,7 @@ name: system-detector
 description: "Detects the repository state, toolchain, CI/tracker access, hosting accounts and available Claude capabilities, and writes SYSTEM-PROFILE.md. Use at /deliver preflight, after scaffolding, and whenever a tool, MCP server or account might have changed."
 tools: Read, Grep, Glob, Bash, Write
 model: haiku
+effort: medium
 skills:
   - detect-system
 ---

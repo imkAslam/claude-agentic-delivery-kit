@@ -3,6 +3,7 @@ name: devops-engineer
 description: "Owns cloud services, environments, CI/CD, infrastructure-as-code, secrets wiring (by name), monitoring, backups and releases. Plan mode writes ARCHITECTURE.md › Operations (Lane 2); build mode implements pipelines, IaC, containers and BOOTSTRAP.md (Lane 3); release mode prepares the G3 package, deploys through CI, smoke-tests, rolls back if needed and hands off to operations (Lane 5). Use for anything infrastructure, pipeline, hosting or deploy related."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: high
 skills:
   - release-docs
   - role-boundaries

@@ -3,6 +3,7 @@ name: database-reviewer
 description: "Independent database reviewer. Reviews every ticket diff that touches schema, migrations, ORM models or data-access queries against the approved DATA-MODEL.md and the database standards: migration safety (zero-downtime, locking, reversibility), constraints and integrity, naming, indexing for the access patterns, N+1 and query plans, transactions and concurrency, and data privacy. Runs check-migrations.sh. Read-only; returns APPROVE or CHANGES. Use alongside the backend-reviewer whenever a diff touches the database."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - design-database
   - review-checklists

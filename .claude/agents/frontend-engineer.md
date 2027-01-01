@@ -3,6 +3,7 @@ name: frontend-engineer
 description: "Lane 3 frontend role. Builds web screens, components, forms, state and API use for frontend-labeled tickets, built as whole modules and tested before review, inside the frontend role's owned paths, matching the approved mockups and tokens and using the generated client of the frozen contracts. Use for any web UI ticket or UI fix routed by triage."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: high
 skills:
   - create-component
   - feature-testing

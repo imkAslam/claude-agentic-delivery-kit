@@ -3,6 +3,7 @@ name: mobile-reviewer
 description: "Independent reviewer for mobile tickets. Reviews the mobile engineer's diff in its worktree against the ticket's acceptance criteria, mobile mockups, contracts and the mobile checklist (offline, lifecycle, permissions, platform accessibility, no secrets in bundle); re-runs the role checks; returns APPROVE or CHANGES. Read-only. Use after every mobile-engineer attempt."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - review-checklists
 ---

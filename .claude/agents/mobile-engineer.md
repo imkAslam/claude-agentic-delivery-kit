@@ -3,6 +3,7 @@ name: mobile-engineer
 description: "Lane 3 mobile role, active only when project.json roles.mobile.enabled is true. Builds mobile screens, navigation, offline and poor-network handling, lifecycle, permissions and API use for mobile-labeled tickets, built as whole modules and tested before review, inside the mobile role's owned paths, matching the mobile mockups and using the generated client. Use for any mobile app ticket or fix routed by triage."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: high
 skills:
   - create-screen
   - feature-testing

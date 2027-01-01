@@ -2,7 +2,8 @@
 name: product-manager
 description: "Lane 1 discovery owner of PRD.md. Writes and revises the PRD from the BA analysis, research and intake; resolves product corrections from the PO reviewer and technical corrections from the solution-architect; slices releases into usable milestones. Use for the PRD and for PRD change requests."
 tools: Read, Grep, Glob, Write, Edit
-model: sonnet
+model: opus
+effort: medium
 skills:
   - write-requirements
 ---

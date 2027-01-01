@@ -2,6 +2,7 @@
 name: quality-security-agent
 description: "Lane 4 quality and security checks on the accepted candidate. Runs the selected checks that are actually available (dependency audit, secret scan, lint/typecheck/test, and optionally SonarQube via MCP or scanner, CodeRabbit, and authorized Strix dynamic assessment on owned staging), evaluates each finding as real or false positive, maps owners, and writes ACCEPTANCE.md › Quality and security. Use before Client Acceptance."
 model: sonnet
+effort: high
 skills:
   - security-audit
 ---

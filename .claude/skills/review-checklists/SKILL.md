@@ -39,7 +39,7 @@ user-invocable: false
 - [ ] Loading, empty, error, success and no-permission states all exist.
 - [ ] Accessibility: labels, focus order and visibility, keyboard operation, contrast, ARIA only where needed.
 - [ ] Dialogs: focus moves in on open and returns to the trigger on close; the page behind does not scroll while it is open; opening and closing it fast (twice within 60 ms) or clicking its trigger 5 times quickly leaves one dialog and a working page.
-- [ ] `check-ui.sh <the running screen URL>` (needs Node + playwright, which the E2E setup installs) shows no unexplained finding on the screens this ticket built, `testData` included: the screenshots show the demo seed, not test leftovers.
+- [ ] `check-ui.sh <the running screen URL>` (needs Node + playwright, which the E2E setup installs) shows no unexplained finding on the screens this ticket built, at any of its five widths, `testData` included: the screenshots show the demo seed, not test leftovers.
 - [ ] Not the default AI look (design-inspiration UI_QUALITY_BAR §5a): palette, radii, shadows and layout come from the design system.
 - [ ] API calls use the generated client, handle every contract error, and don't trust client-side checks for security.
 - [ ] Forms (FORMS_AND_VALIDATION.md): the project's form and schema library, the shared/contract schema, validation on blur and submit, first-invalid focus, accessible errors, server field errors mapped, no double submit, schema tests with boundary values.

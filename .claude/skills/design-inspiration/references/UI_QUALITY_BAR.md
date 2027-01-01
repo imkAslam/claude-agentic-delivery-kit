@@ -59,10 +59,13 @@ Adapted from the MIT-licensed `frontend-ui-engineering` skill (addyosmani/agent-
 | Coloured status pills everywhere (`aiStatusSlop`) | Every row shouts; colour stops meaning anything | Status as text with a small icon or dot; colour only for the states that need attention |
 | Heavy display numbers (`heavyDisplayNum`, `heavyWeightOveruse`) | Several 24 px+ numbers at 600–700 weight, or most body text bold: no hierarchy left | Large numbers in regular or medium weight with tabular figures; bold only for the one thing that matters |
 | Coloured circles behind icons (`decoIconCircles`) | Decoration that adds nothing and repeats on every card | The icon alone, at the text colour, or no icon |
+| Text on top of text (`textOverlap`) | A name runs under its amount; usually at a width nobody looked at, between phone and desktop | Let the column that holds the longest text take the free space; below about 1200 px, go from three columns to two |
+| Squeezed text (`squeezedText`) | A name on five lines of one word each, beside empty space | Narrower side columns and gaps on a laptop, or the list on a row of its own |
+| Sideways scroll (`sidewaysScroll`) | The page is wider than the screen; content is cut off on a phone | `minmax(0,1fr)` columns, wrapping rows, `max-width:100%` on pictures; a wide table scrolls inside its own box |
 | Test names on screen (`testData`) | "Ana Smith G3ZRH", "Test User", "Practice A": the screen looks unfinished, and real lengths are never tested | The people and records of `sample-data.json`, in mockups, the demo seed and screenshots |
 | Chunky sliders and progress bars (`chunkySliders`) | Tracks thicker than 6 px look like toys | A 2–4 px track |
 
-The names in brackets are the rules `check-ui.sh` reports. Rules adapted from oil-oil/oil-ui (MIT; NOTICE.md).
+The names in brackets are the rules `check-ui.sh` reports. It renders five widths: 1440, 1280, 1024, 768 and 390. Rules adapted from oil-oil/oil-ui (MIT; NOTICE.md), except test data, overlap, squeezed text and sideways scroll, which are our own.
 
 ## 6. Craft rules (measured on the render; each failure is a check-1, 2 or 3 deduction)
 1. The screen follows the layout the client chose at G1, or an APP_COMPOSITIONS.md / PAGE_LAYOUTS.md composition; equal metric cards over a table only with a written reason; and mockups are built from `mockup-kit.css` (no hand-rolled base styles).

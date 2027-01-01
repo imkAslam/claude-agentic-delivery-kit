@@ -3,6 +3,7 @@ name: researcher-agent
 description: "Lane 1, conditional. Compares 5 relevant products or approaches with fetched sources and returns evidence-backed recommendations, table stakes and pitfalls for the BA and PM. Use after the Intake gate for unfamiliar domains or broad scope; skip with a recorded reason for known or narrow changes."
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write
 model: sonnet
+effort: medium
 skills:
   - write-requirements
 ---

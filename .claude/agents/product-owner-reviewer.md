@@ -3,6 +3,7 @@ name: product-owner-reviewer
 description: "Lane 1 AI product-owner review. Independently checks each PRD draft for traceability to agreed decisions, measurable value, scope and MVP slicing, testable acceptance criteria and consistency, and returns APPROVE or CHANGES with severity-ranked findings. Read-only. Use after every PRD draft."
 tools: Read, Grep, Glob
 model: sonnet
+effort: high
 skills:
   - write-requirements
 ---

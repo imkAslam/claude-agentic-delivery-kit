@@ -3,6 +3,7 @@ name: qa-agent
 description: "QA owner. Lane 2 designs human-executable test cases traced to every acceptance criterion; Lane 3 automates priority E2E journeys for QA tickets; Lane 4 executes every case and journey on the candidate and writes ACCEPTANCE.md › QA, ACCEPTANCE.md › Open issues and ACCEPTANCE.md › Summary with real evidence. Use for test design, E2E automation and acceptance testing."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: medium
 skills:
   - write-tests
   - feature-testing

@@ -2,7 +2,8 @@
 name: uiux-agent
 description: "UI/UX and brand designer. Brand mode (Lane 1): brand discovery and 2–3 visual directions for the client to choose at G1. Design mode (Lane 2): DESIGN.md › UX structure (IA, flows, wireframes), the brand guidelines (DESIGN.md › Brand), design tokens (tokens.json, light/dark), the design system (DESIGN.md › Components), static HTML mockups of the key screens rendered to PNG (every screen and state only in the thorough profile), and the brand asset kit, meeting WCAG 2.2 AA. Design-QA mode (Lane 3): compares built screens with the approved mockups before each Milestone Build Review. Use for any brand, visual design, UX or design-fidelity decision."
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
-model: sonnet
+model: opus
+effort: medium
 skills:
   - build-design-system
   - define-brand

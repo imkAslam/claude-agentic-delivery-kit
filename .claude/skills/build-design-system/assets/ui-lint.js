@@ -86,6 +86,78 @@
     })[0] || "";
   }
 
+  /** The part of a rectangle that its scrolling or clipping ancestors leave visible; null when nothing is left. */
+  function clipped(rect, el) {
+    var r = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    for (var p = el; p && p !== document.body; p = p.parentElement) {
+      var s = getComputedStyle(p);
+      if (s.overflowX === "visible" && s.overflowY === "visible" && (s.clip || "auto") === "auto") continue;
+      var b = p.getBoundingClientRect();
+      r.left = Math.max(r.left, b.left); r.right = Math.min(r.right, b.right);
+      r.top = Math.max(r.top, b.top); r.bottom = Math.min(r.bottom, b.bottom);
+    }
+    return r.right - r.left > 2 && r.bottom - r.top > 2 ? r : null;
+  }
+
+  /** The rectangles of the element's own lines of text, one per line and text node. */
+  function textRects(el) {
+    var out = [], range = document.createRange();
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+      range.selectNodeContents(n);
+      out = out.concat(Array.prototype.slice.call(range.getClientRects()));
+    }
+    return out;
+  }
+
+  /**
+   * True when the element is drawn on a layer of its own that covers what is behind it (a sticky bar, a dialog, a menu),
+   * seen from another element: only ancestors that the two do not share count.
+   */
+  function layered(el, other) {
+    for (var p = el; p && !p.contains(other); p = p.parentElement) {
+      var s = getComputedStyle(p), bg = rgba(s.backgroundColor);
+      if (s.position === "fixed" || s.position === "sticky") return true;
+      if (s.position !== "static" && bg && bg[3] > 0.9) return true;
+    }
+    return false;
+  }
+
+  /** True when the element or an ancestor is fully transparent. */
+  function transparent(el) {
+    for (var p = el; p && p.nodeType === 1; p = p.parentElement) if (parseFloat(getComputedStyle(p).opacity) < 0.1) return true;
+    return false;
+  }
+
+  /** Text drawn on top of other text: pairs of different elements whose lines cover each other. */
+  function overlaps(textEls) {
+    var lines = [], seen = [], pairs = [];
+    textEls.forEach(function (el) {
+      if (transparent(el)) return;
+      textRects(el).forEach(function (r) { var c = clipped(r, el); if (c) lines.push({ el: el, r: c }); });
+    });
+    lines.sort(function (a, b) { return a.r.top - b.r.top; });
+    lines.forEach(function (a, i) {
+      for (var j = i + 1; j < lines.length && lines[j].r.top < a.r.bottom; j++) {
+        var b = lines[j];
+        if (a.el === b.el || seen.indexOf(a.el) >= 0 && seen.indexOf(b.el) >= 0) continue;
+        var w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - b.r.top;
+        // Line boxes of tight headings touch by a few pixels; letters collide from about half a line.
+        if (w < 3 || h < 0.5 * Math.min(a.r.bottom - a.r.top, b.r.bottom - b.r.top)) continue;
+        if (layered(a.el, b.el) || layered(b.el, a.el)) continue;
+        seen.push(a.el, b.el); pairs.push(ownText(a.el).slice(0, 28) + " / " + ownText(b.el).slice(0, 28));
+      }
+    });
+    return pairs;
+  }
+
+  /** The number of lines the element's own text takes on screen; text hidden for screen readers has none. */
+  function lineCount(el) {
+    var tops = [];
+    textRects(el).forEach(function (r) { if (clipped(r, el) && !tops.some(function (t) { return Math.abs(t - r.top) < 4; })) tops.push(r.top); });
+    return tops.length;
+  }
+
   /** Runs every rule and returns the findings as {rule, count, example}. */
   function lint() {
     var all = Array.prototype.slice.call(document.body.querySelectorAll("*")).filter(function (el) {
@@ -118,6 +190,21 @@
     if (total > 200 && (heavy / total > 0.35 || medium / total > 0.75)) {
       found.heavyWeightOveruse = { rule: "heavyWeightOveruse", count: 1, example: Math.round(100 * heavy / total) + "% of body text is 600+, " + Math.round(100 * medium / total) + "% is 500+" };
     }
+    // A column squeezed to no width still draws its text, so these rules look at the letters, not at the box.
+    var written = Array.prototype.slice.call(document.body.querySelectorAll("*")).filter(function (el) {
+      return ownText(el) && el.id !== "ui-lint-result" && !/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(el.tagName) && getComputedStyle(el).visibility !== "hidden" && textRects(el).length > 0;
+    });
+    overlaps(written).forEach(function (pair) { add("textOverlap", pair); });
+    written.forEach(function (el) {
+      var text = ownText(el);
+      // Big display lines hold few letters by design; this is about running text and names.
+      if (text.length < 20 || parseFloat(getComputedStyle(el).fontSize) > 20 || transparent(el)) return;
+      var lines = lineCount(el);
+      if (lines >= 5 && text.length / lines < 12) add("squeezedText", lines + " lines: " + text);
+    });
+    var page = document.scrollingElement || document.documentElement;
+    var clips = [document.documentElement, document.body].some(function (e) { return /hidden|clip/.test(getComputedStyle(e).overflowX); });
+    if (!clips && page.scrollWidth > window.innerWidth + 1) add("sidewaysScroll", "the page is " + page.scrollWidth + "px wide in a " + window.innerWidth + "px window");
     textEls.concat(all.filter(function (el) { return el.matches("input:not([type]), input[type=text], input[type=email], input[type=search], textarea"); })).forEach(function (el) {
       if (el.closest("code, pre, kbd, option") || /\b(id|ref|reference|code|no\.?|number|sku|serial)\b|#/.test(labelOf(el))) return;
       var fake = testData(ownText(el) || el.value || "");
@@ -132,7 +219,7 @@
       if (Math.abs(r.width - r.height) <= 2 && r.width >= 24 && r.width <= 64 && parseFloat(s.borderTopLeftRadius) >= r.width * 0.45 && bg && bg[3] > 0.1 && saturation(bg) > 0.15 && el.querySelector("svg, img, i")) add("decoIconCircles", el.className || el.tagName);
       if (r.width > 120 && r.height > 60 && boxed(s) && insideBox(el)) add("boxedGroups", "box inside a box: " + (el.className || el.tagName));
       if (el.matches("input[type=range], progress, [role=progressbar]") && r.height > 6) add("chunkySliders", el.tagName + " " + Math.round(r.height) + "px");
-      if (narrow && el.matches("input, select, textarea") && parseFloat(s.fontSize) < 16) add("inputZoom", (el.name || el.type || el.tagName) + " " + s.fontSize);
+      if (narrow && el.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]), select, textarea") && parseFloat(s.fontSize) < 16) add("inputZoom", (el.name || el.type || el.tagName) + " " + s.fontSize);
       if (el.matches("[role=dialog], dialog[open]")) {
         el.querySelectorAll("button").forEach(function (b) {
           var br = b.getBoundingClientRect();

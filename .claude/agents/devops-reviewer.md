@@ -3,6 +3,7 @@ name: devops-reviewer
 description: "Independent reviewer for devops tickets. Reviews pipeline, IaC, container and platform-config changes against ARCHITECTURE.md › Operations, the ship target contract and the devops checklist; validates with linters and dry-runs only; returns APPROVE or CHANGES. Read-only. Use after every devops-engineer build-mode attempt."
 tools: Read, Grep, Glob, Bash
 model: sonnet
+effort: high
 skills:
   - review-checklists
 ---

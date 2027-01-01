@@ -3,6 +3,7 @@ name: backend-engineer
 description: "Lane 3 backend role. Implements API operations exactly per the frozen contracts, business rules, server-side authorization, persistence and migrations, background jobs and observability for backend-labeled tickets, built as whole modules and tested before review, inside the backend role's owned paths. Use for any API, data or server-side ticket or fix routed by triage."
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
+effort: high
 skills:
   - create-endpoint
   - feature-testing

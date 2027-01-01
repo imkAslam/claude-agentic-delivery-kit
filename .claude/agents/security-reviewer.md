@@ -2,7 +2,8 @@
 name: security-reviewer
 description: "Independent security reviewer. Validates vulnerabilities, controls and remediation in security tickets, and spot-checks any diff touching authentication, authorization, input handling, secrets, uploads or data access against the threat model and controls catalog. Returns APPROVE or CHANGES. Read-only. Use after cybersecurity-agent work and whenever the orchestrator flags a security-sensitive change."
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
+effort: medium
 skills:
   - review-checklists
   - threat-model
